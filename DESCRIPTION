@@ -1,22 +1,24 @@
 Package: dimcontrast
 Type: Package
 Title: Compare Reduced and Expanded Predictors on Held-Out Data
-Version: 0.10.0
+Version: 0.10.1
 Authors@R: person("Cuiwei", "Gao", email = "48gaocuiwei@gmail.com",
     role = c("aut", "cre", "cph"))
 Description: Decide from held-out losses whether a prediction rule should
     use fewer features, keep its current features or use more. Frozen scores
     are compared on the same evaluation records. Each contrast carries
     simultaneous confidence limits that hold at the given sample size for
-    bounded losses and independent units. They adapt the betting approach of
-    Waudby-Smith and Ramdas (2024) <doi:10.1093/jrsssb/qkad009>. The limits
-    give the directions (reduce, retain or expand) compatible with a stated
-    loss tolerance, the tolerances at which the answer changes, and a check
-    that one expansion holds across several sites. Further functions test an
-    added feature block against mixtures of rival rules, compare families of
-    candidates by their worst excess loss across populations, and bound the
-    gain from refining a partition with the limits of Clopper and Pearson
-    (1934) <doi:10.1093/biomet/26.4.404>.
+    bounded losses and independent units; their construction adapts the
+    betting approach of Waudby-Smith and Ramdas (2024)
+    <doi:10.1093/jrsssb/qkad009>. From these limits the package derives the
+    directions (reduce, retain or expand) compatible with a stated loss
+    tolerance and the tolerances at which the answer changes, and it checks
+    whether one expansion improves on both simpler rules at every site.
+    Further functions test an added feature block against mixtures of rival
+    rules, compare families of candidates by their worst excess loss across
+    populations and use the limits of Clopper and Pearson (1934)
+    <doi:10.1093/biomet/26.4.404> to bound the gain from refining a
+    partition.
 License: MIT + file LICENSE
 URL: https://github.com/CuiweiG/dimcontrast
 BugReports: https://github.com/CuiweiG/dimcontrast/issues

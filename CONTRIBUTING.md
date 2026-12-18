@@ -1,37 +1,40 @@
 # Working on dimcontrast
 
-Start in the package root. R 4.5.3 and roxygen2 7.3.3 were used to generate
-the documentation. The installed package imports only graphics, stats and
-utils. The test suite and vignettes use the suggested packages. Development
-additionally
-requires devtools, roxygen2, Pandoc and, for the website, pkgdown. The PDF
-reference manual requires a working TeX distribution.
+Work from the package root. The documentation was generated with R 4.5.3
+and roxygen2 7.3.3. The installed package imports only graphics, stats and
+utils; the tests and vignettes also use the suggested packages.
+Development further requires devtools, roxygen2 and Pandoc, and pkgdown
+for the website. The PDF reference manual needs a working TeX
+distribution.
 
 ```sh
 Rscript --vanilla dev/check.R
 R CMD Rd2pdf --no-preview --output=dev/reference.pdf .
 ```
 
-Use `Rscript --vanilla dev/check.R site` to include the local documentation
-site. The checker stores each run under dev/checks. It stops for skipped
-tests, warnings, errors or notes. If an external time service fails, retain
-the log and repeat the default check after it recovers. Run a separate
-`R CMD check --as-cran` on the generated source archive before submission.
-The incoming check may identify the first submission.
+`Rscript --vanilla dev/check.R site` also builds the local documentation
+site. The checker stores each run under dev/checks and stops on skipped
+tests, warnings, errors or notes. If the check cannot verify the current
+time, run it again later. Before submission, run a separate
+`R CMD check --as-cran` on the generated source archive; the incoming
+check may report the first submission as a note.
 
-Run `Rscript --vanilla dev/medical.R` with the package installed for an
-offline example. Its optional first argument is the library containing
-dimcontrast. It reads only the aggregate table shipped with the package.
+With the package installed, `Rscript --vanilla dev/medical.R` runs an
+offline example. Its optional first argument is the library that contains
+dimcontrast, and it reads only the aggregate table shipped with the
+package.
 
-When changing a statistical method, state the target, tie convention,
-independence unit and scope of simultaneous coverage. Include a failing
-example for the previous implementation, a boundary case, and a comparison
-with a direct solution on small inputs. Document public interfaces with
-roxygen2 and use testthat. Record user-visible changes in NEWS.md.
+A change to a statistical method should state the target, the convention
+for ties, the independent unit and the scope of simultaneous coverage. It
+should come with an example on which the previous implementation fails, a
+boundary case and a comparison with a direct solution on small inputs.
+Public functions are documented with roxygen2 and tested with testthat,
+and user-visible changes are recorded in NEWS.md.
 
-Do not include individual medical data, fitted predictions or credentials
-in commits, issues, test fixtures or logs. The two workflows check the
-package and build a downloadable site. Neither publishes a release.
+Individual medical data, fitted predictions and credentials must never
+appear in commits, issues, test fixtures or logs. Of the two workflows,
+one checks the package and the other builds a downloadable site; neither
+publishes a release.
 
 ## Checking a single archive across platforms
 
@@ -39,14 +42,15 @@ The Package checks workflow builds one archive on Linux and verifies its
 SHA-256 digest before running the complete R CMD check on each runner.
 The matrix covers the current R release on Linux, Windows and macOS, plus
 R-devel and the previous release series on Linux. All suggested packages
-are required. PDF and HTML reference manuals, examples, tests and vignette
-rebuilding are checked. HTML validation uses a recent HTML Tidy on Unix.
-The separate site workflow retains the rendered pkgdown site as a build
-artefact. It does not deploy a website.
+are required. The PDF and HTML reference manuals, examples, tests and the
+rebuilding of vignettes are checked, and HTML is validated with a recent
+HTML Tidy on Unix. The separate site workflow keeps the rendered pkgdown
+site as a build artefact and does not deploy a website.
 
-For a local reproduction in an empty directory, copy in the source archive
-and the dev folder. Use a complete R installation with Pandoc, TeX, V8,
-the packages listed in DESCRIPTION and a current HTML Tidy on Unix.
+To reproduce a run locally, copy the source archive and the dev folder
+into an empty directory. A complete R installation is needed, with Pandoc,
+TeX, V8, the packages listed in DESCRIPTION and, on Unix, a current HTML
+Tidy.
 
 ```sh
 R CMD check --as-cran --run-donttest dimcontrast_*.tar.gz
@@ -54,10 +58,8 @@ Rscript --vanilla dev/ci-verify.R dimcontrast.Rcheck
 Rscript --vanilla dev/medical.R dimcontrast.Rcheck
 ```
 
-The log verifier rejects skipped tests and any warning or error. It accepts
-a single note only when the incoming report identifies a new submission and,
-at most, lists the surnames cited in DESCRIPTION as possibly misspelled. A
-green check with this informational note must still be reported as one
-note. A missing verification tool or service
-requires an investigation and a fresh run. Inspect 00check.log and retain
-testthat.Rout, the version record and the source digest from each job.
+The log verifier fails on skipped tests, warnings and errors, and on any
+note other than the one reporting a new submission, which may also list
+the surnames cited in DESCRIPTION as possibly misspelled. Each job uploads
+00check.log, testthat.Rout, the session information and the source
+digest, and GitHub keeps them for seven days.

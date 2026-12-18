@@ -8,7 +8,7 @@ width_decision(eb, rb, er, margin = 0.01)
 }
 \arguments{
 \item{eb, rb, er}{Data frames with numeric columns lower and upper such
-as results from \code{prediction_gain}. Supply one row per site in
+as results from \code{\link{prediction_gain}}. Supply one row per site in
 identical order. The gains are expanded over reference, reduced over
 reference and expanded over reduced, respectively. Use a common
 simultaneous confidence family containing all rows in all three tables.}

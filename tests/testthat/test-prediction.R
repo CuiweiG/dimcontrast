@@ -15,7 +15,9 @@ test_that("Brier gain equals the exact residual improvement", {
     expect_equal(a$gain, (1 - p) * 0.25)
     expect_true(a$lower <= a$gain && a$gain <= a$upper)
   }
-  expect_error(prediction_gain(1:3, ref, q), "scores")
+  expect_error(prediction_gain(1:3, ref, q), "zeros and ones")
+  expect_error(prediction_gain(data.frame(y = y), ref, q), "zeros and ones")
+  expect_error(prediction_gain(y, ref[-1], q), "one per record of y")
   expect_error(prediction_gain(y, ref, 2 * q + 1), "scores")
   expect_error(prediction_gain(y, ref, q, 1.1), "positive_weight")
   expect_error(prediction_gain(y, ref, q, comparisons = 1.5), "whole number")
@@ -25,10 +27,10 @@ test_that("Brier gain equals the exact residual improvement", {
   expect_error(prediction_gain(y, ref, q, method = "bounded"), "should be one of")
 })
 
-test_that("a degenerate normal interval is announced", {
+test_that("a degenerate normal interval triggers a warning", {
   y <- rep(0:1, 25)
   expect_warning(flat <- prediction_gain(y, y, y, method = "normal"),
-                 "zero width")
+                 "zero length")
   expect_equal(c(flat$lower, flat$upper), c(0, 0))
   safe <- prediction_gain(y, y, y)
   expect_lt(safe$lower, 0)
@@ -80,4 +82,29 @@ test_that("weight boundaries account for strict and constant inequalities", {
     }, logical(1))
     expect_true(all(correct))
   }
+})
+
+test_that("named scores match and nearly flat intervals trigger a warning", {
+  set.seed(2)
+  y <- stats::rbinom(400, 1, 0.4)
+  ref <- stats::plogis(stats::rnorm(400) + 2 * y - 1)
+  cand <- stats::plogis(stats::rnorm(400, sd = 0.5) + 2.5 * y - 1.25)
+  plain <- prediction_gain(y, ref, cand)
+  names(y) <- names(ref) <- names(cand) <- paste0("r", seq_along(y))
+  expect_equal(prediction_gain(y, ref, cand), plain)
+  expect_error(prediction_gain(y, ref[sample(400)], cand), "identifiers")
+  expect_error(prediction_gain(y, unname(ref), cand), "unname")
+  dup <- rep(c("a", "b"), 200)
+  named <- lapply(list(y, ref, cand), stats::setNames, dup)
+  expect_error(do.call(prediction_gain, named), "unique, non-missing and non-blank")
+  y <- rep(0:1, 500)
+  p <- stats::plogis(stats::rnorm(1000) + 2 * y - 1)
+  expect_warning(prediction_gain(y, p, p * (1 - 2e-15), method = "normal"),
+                 "zero length")
+  expect_silent(prediction_gain(y, p, p^2, method = "normal"))
+  expect_error(prediction_gain(y, p, p, -1), "positive_weight must be a single")
+  expect_error(prediction_gain(y, p, p, comparisons = 0),
+               "comparisons must be a single whole number")
+  expect_error(prediction_gain(y, p, p, alpha = 2), "alpha must be a single")
+  expect_error(prediction_gain(y, p, p, alpha = 0), "strictly between")
 })

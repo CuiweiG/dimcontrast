@@ -24,7 +24,7 @@ test_that("endpoint superiority does not establish superiority to mixtures", {
   expect_equal(z$upper, -.10)
   expect_true(all(z$feasible))
   expect_warning(zero <- replacement_gain(y, a, a, a, method = "normal"),
-                 "zero width")
+                 "zero length")
   expect_equal(zero$bounds$lower, 0)
   expect_equal(zero$bounds$upper, 0)
 })
@@ -86,4 +86,28 @@ test_that("invalid, empty and nearly singular inputs fail closed", {
   expect_error(replacement_gain(rep(0:1, 2), 0:1, 0:1, 0:1, paths = 0))
   expect_error(replacement_gain(rep(0:1, 2), rep(.5, 4), rep(.4, 4), rep(.6, 4),
                                 weights = c(0, .5)), "include 0 and 1")
+})
+
+test_that("anchors are limited, family sizes stay exact and names match", {
+  x <- data.frame(weight = seq(0, 1, length.out = 42), lower = -0.05,
+                  upper = 0.05)
+  expect_error(replacement_bounds(x, c(0.1, 0.2)), "at most 41 anchors")
+  y <- rep(0:1, 20)
+  p <- rep(c(0.3, 0.7), 20)
+  expect_error(replacement_gain(y, p, p * 0, p * 0 + 1,
+                                weights = seq(0, 1, length.out = 42)),
+               "at most 41 weights")
+  big <- replacement_gain(y, p, p * 0, p * 0 + 1,
+                          paths = .Machine$integer.max)
+  expect_equal(big$comparisons, 6 * .Machine$integer.max)
+  plain <- replacement_gain(y, p, p * 0, p * 0 + 1)
+  tag <- function(v) stats::setNames(v, paste0("r", seq_along(y)))
+  r <- replacement_gain(tag(y), tag(p), tag(p * 0), tag(p * 0 + 1))
+  expect_equal(r$gain, plain$gain)
+  expect_error(replacement_gain(tag(y), rev(tag(p)), tag(p * 0),
+                                tag(p * 0 + 1)), "identifiers")
+  expect_error(replacement_gain(tag(y), tag(p), tag(p * 0), tag(p * 0 + 2)),
+               "scores")
+  expect_error(replacement_gain(y, p, p * 0, p * 0 + 1, paths = 1e308),
+               "too large")
 })

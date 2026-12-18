@@ -2,17 +2,18 @@
 % Please edit documentation in R/width-frontier.R
 \name{common_expansion}
 \alias{common_expansion}
-\title{Assess one unchanged expansion across evaluation sites}
+\title{Assess a single fixed expansion across evaluation sites}
 \usage{
 common_expansion(frontiers, margin = 0.01)
 }
 \arguments{
-\item{frontiers}{A named list of results from \code{width_frontier},
-with one element per site. Names must denote the same fitted models,
-outcomes, losses and class weights throughout. Use jointly valid input
-intervals that account for all sites and contrasts.}
+\item{frontiers}{A named list of results from
+\code{\link{width_frontier}}, with one element per site. Each model
+name must denote the same fitted model at every site, and the outcome
+definition, loss and class weights must be the same throughout. Use
+jointly valid input intervals that account for all sites and contrasts.}
 
-\item{margin}{Non-negative gain required over both simpler scores.}
+\item{margin}{Non-negative gain required over both simpler rules.}
 }
 \value{
 A list with
@@ -32,12 +33,14 @@ more than a margin at every site, and contrast this with letting each
 site keep its own best expansion.
 }
 \details{
-For each expansion take its smallest gain across both simpler
-  rules and all sites. Then maximise this worst gain across expansions.
-  In contrast, the site-specific rule can use a different expansion at
-  each site. The limits are simultaneous outer bounds. An inconclusive
-  result does not establish equivalence. Names alone cannot verify that
-  identical models were applied at different sites.
+The common threshold is the largest, over expansions, of the
+  smallest gain of that expansion over both simpler rules at all sites,
+  or zero if this is negative. The adaptive threshold allows a different
+  expansion at each site. The limits are simultaneous outer bounds. An
+  inconclusive result does not establish equivalence. Names alone cannot
+  verify that identical models were applied at different sites. With a
+  single site the two thresholds are the same quantity, and both rows
+  report the tighter of the two sets of limits.
 }
 \examples{
 ci <- data.frame(from = "A", to = c("R", "B"), lower = .04, upper = .06)

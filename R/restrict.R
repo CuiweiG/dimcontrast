@@ -1,7 +1,8 @@
-#' Restrict a simultaneous comparison to selected candidates or sites
+#' Restrict a simultaneous comparison to selected candidates or populations
 #'
 #' The returned object retains the original comparison count and closure.
-#' Restricting the candidates changes the reference for excess risk.
+#' Restricting the candidates changes the best candidate against which
+#' excess risk is measured.
 #' Restricting the groups changes the target populations. Report any
 #' exploratory restriction and avoid reusing the data to train a new rule.
 #'
@@ -11,9 +12,9 @@
 #' @param groups One or more population names in the original region.
 #' @return An object of class \code{risk_region}, as described for
 #'   \code{\link{risk_region}}, for the selected candidates and
-#'   populations. The error bound, method and comparison count of the full
-#'   region are kept, so its limits remain simultaneously valid. No
-#'   unobserved population is added.
+#'   populations. The family error probability, method and comparison
+#'   count of the full region are kept, so its limits remain simultaneously
+#'   valid. Populations absent from the original region cannot be added.
 #' @seealso \code{\link{paired_region}}, \code{\link{decide_dimension}}
 #' @examples
 #' x <- cbind(first = rep(.2, 300), next_fit = rep(.4, 300), ref = rep(.5, 300))
@@ -41,9 +42,12 @@ restrict_region <- function(region, models = region$models, groups = region$grou
 
 #' @export
 print.risk_region <- function(x, ...) {
-  cat(length(x$models), "candidates in", length(x$groups), "population(s)\n")
+  k <- length(x$groups)
+  cat(length(x$models), " candidates in ", k,
+      if (k == 1L) " population\n" else " populations\n", sep = "")
   if (!is.null(x$comparisons)) {
-    cat("Original one-sided comparisons", x$comparisons, "\n")
+    cat("One-sided comparisons in the simultaneous family: ",
+        format(x$comparisons, scientific = FALSE), "\n", sep = "")
   }
   tab <- data.frame(model = x$models, lower = unname(x$lower),
                     upper = unname(x$upper))

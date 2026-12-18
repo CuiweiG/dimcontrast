@@ -7,7 +7,7 @@ template:
     headings_font: "system-ui"
     code_font: "monospace"
 home:
-  title: "When should a predictor use more features?"
+  title: "Reduce, retain or expand a prediction rule"
 navbar:
   structure:
     left: [intro, reference, articles, news]
@@ -19,15 +19,15 @@ articles:
 - title: "Methods"
   contents: [tolerance, replacement]
 reference:
-- title: "Start with a width comparison"
+- title: "One evaluation sample"
   contents: [dimcontrast-package, compare_widths, plot.width_comparison, prediction_gain]
-- title: "Read every tolerance"
+- title: "Every tolerance at once"
   contents: [width_set, width_frontier]
-- title: "Combine sites"
+- title: "Several sites"
   contents: [common_expansion, width_decision, width_window, relation_gain]
-- title: "Challenge an added block"
+- title: "Substitutes for an added block"
   contents: [select_relations, replacement_gain, replacement_bounds, gain_geometry]
-- title: "Compare families of candidates across populations"
+- title: "Many candidates and populations"
   contents: [paired_region, risk_region, restrict_region, family_gap, decide_dimension]
 - title: "Policies and partitions"
   contents: [paired_width_error, refinement_risk]

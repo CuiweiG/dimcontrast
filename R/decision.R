@@ -5,8 +5,8 @@ expand_limit <- function(x, groups, name) {
   }
   if (!is.numeric(x) || !is.null(dim(x)) || !valid_ids(names(x), length(groups)) ||
       !setequal(groups, names(x)) || any(!is.finite(x)) || any(x < 0 | x > 1)) {
-    stop(name, " must be a number in [0, 1] or a named value per group.",
-         call. = FALSE)
+    stop(name, " must be a number in [0, 1] or a named value per ",
+         "population.", call. = FALSE)
   }
   x[groups]
 }
@@ -22,19 +22,24 @@ fixed_limit <- function(region, rows, against) {
   out
 }
 
-#' Assess the direction of a change in representation
+#' Choose a direction among families of candidates
 #'
-#' First compare the best worst-group excess risk within each direction
-#' with the best outside it. Then assess whether a fixed representative
+#' The function first compares the best score within each direction with
+#' the best score outside it, where the score of a candidate is its worst
+#' excess risk across populations. It then checks whether a fixed candidate
 #' of the favoured direction also beats every other direction and meets
-#' the stated limits relative to the reference in each group. The
-#' numerical guard of 1e-10 is conservative. Apart from the reference
-#' compared with itself, equality alone does not certify a fixed choice.
+#' the harm limits relative to the reference in every population. Each
+#' comparison must clear its threshold by more than 1e-10, so a limit that
+#' only reaches a threshold certifies nothing. The reference compared with
+#' itself is the one exception.
 #' @param direction Named character vector assigning each fitted candidate
 #'   to a direction. Supply at least two non-empty families. Use labels
 #'   such as expand, reduce and retain, assigned before evaluation.
 #' @param reference Name of the unchanged reference candidate.
-#' @param margin Required strict improvement in the family score.
+#' @param margin Required strict improvement in the family score. Unlike
+#'   the tolerance of \code{\link{compare_widths}}, which favours the simpler
+#'   rule, this is a margin of superiority that the favoured direction must
+#'   clear.
 #' @param harm Maximum permitted loss increase over the reference within
 #'   each population, as a number or named vector. The default is zero.
 #' @param equivalence Optional non-negative tolerance in the family score.
@@ -43,11 +48,12 @@ fixed_limit <- function(region, rows, against) {
 #' @inheritParams family_gap
 #' @return An object of class \code{dimension_decision}, a list with
 #'   \describe{
-#'     \item{status}{\code{"certified"} if a fixed candidate of the
-#'       superior direction also meets the harm limits,
-#'       \code{"direction_only"} if a direction is superior but no fixed
-#'       candidate qualifies, \code{"equivalent"} if all directions are
-#'       within \code{equivalence}, otherwise \code{"undecided"}.}
+#'     \item{status}{\code{"certified"} if one candidate of the superior
+#'       direction also clears the margin against every other direction and
+#'       meets the harm limits, \code{"direction_only"} if a direction is
+#'       superior but no fixed candidate qualifies, \code{"equivalent"} if
+#'       all directions are within \code{equivalence}, otherwise
+#'       \code{"undecided"}.}
 #'     \item{direction}{The superior direction, or \code{NA}.}
 #'     \item{action}{The certified candidate, or \code{NA}.}
 #'     \item{reference}{Name of the reference candidate.}
@@ -71,7 +77,7 @@ fixed_limit <- function(region, rows, against) {
 #'   }
 #' @details The candidate table reports the largest possible difference
 #'   against other families for each fixed model and its largest increase
-#'   over the harm limits. The reference compared to itself is known to
+#'   over the harm limits. The reference compared with itself is known to
 #'   meet a zero tolerance. Among qualifying models the rule prefers the
 #'   smallest upper score, then the smallest fixed upper gap, then input
 #'   order. The resulting choice need not be unique or clinically validated.
@@ -108,7 +114,7 @@ decide_dimension <- function(region, direction, reference, margin = 0, harm = 0,
   upper <- vapply(region$d, function(x) x[, j], numeric(n))
   dimnames(upper) <- list(models, region$groups)
   excess <- apply(sweep(upper, 2, harm, "-"), 1, max)
-  # The reference compared to itself is a known zero.
+  # The reference compared with itself is a known zero.
   safe <- excess < -tol
   safe[j] <- TRUE
   fixed <- numeric(n)

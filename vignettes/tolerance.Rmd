@@ -13,8 +13,9 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 ## One comparison, many tolerances
 
-Let $L_i$ denote the risk of a trained rule and $m$ the smallest risk.
-Use the simplest action within tolerance $d$ of that minimum. Define
+Let $L_i$ denote the risk of trained rule $i$ and $m$ the smallest risk.
+The rule chooses R if $L_R$ is within tolerance $d$ of that minimum,
+otherwise B if $L_B$ is, and otherwise an expansion. Define
 
 $$a=\min(L_R,L_B)-m,\qquad b=L_R-m.$$
 
@@ -28,7 +29,7 @@ to have minimum zero, attains all upper bounds in that row at once.
 ## Exact ranges
 
 Let $S$ contain R and B and let $J$ index the expansions. Define
-$u_i=-\min_k H_{ik}$ and $v_i=\max_k H_{ki}$. The possible actions are
+$u_i=-\min_k H_{ik}$ and $v_i=\max_k H_{ki}$. The possible directions are
 
 * R if $d\ge u_R$.
 * E if $d<\max_{j\in J}\min_{i\in S}H_{ji}$.
@@ -50,8 +51,9 @@ It exceeds $d$ exactly under the last two conditions for B.
 
 The lowest possible expansion threshold is
 $\max(0,\min_{i\in S}\max_{j\in J}(-H_{ij}))$. Minimise first over
-the two simpler models, using the attaining row for each. The upper
-threshold is the non-negative part of the bound in the E condition.
+the two simpler models, using the attaining row for each. The largest
+possible expansion threshold is the non-negative part of the bound in the
+E condition.
 Each threshold range is marginal. Their Cartesian product may include
 pairs that no single risk vector attains.
 
@@ -82,7 +84,7 @@ for (d in c(0.001, 0.002, 0.005, 0.01, 0.02)) {
 }
 ```
 
-## Transport of a single expansion
+## Transfer of a single expansion
 
 At site $s$ the advantage of expansion $j$ over the better simpler rule
 is $g_{sj}=\min(L_{sR},L_{sB})-L_{sj}$. With one fitted rule required
@@ -90,5 +92,5 @@ everywhere, the signed gain is $\max_j\min_s g_{sj}$. With a new choice
 at each site the gain becomes $\min_s\max_j g_{sj}$. The former cannot
 exceed the latter. Take non-negative parts for the switching thresholds.
 Both operations are monotone, so simultaneous lower and upper bounds can
-be substituted for their inputs. A positive lower bound on a family does
-not by itself choose a particular expansion.
+be substituted for their inputs. A positive lower bound on the adaptive
+gain $\min_s\max_j g_{sj}$ does not identify a particular expansion.

@@ -17,7 +17,8 @@ compare_widths(
 )
 }
 \arguments{
-\item{y}{Numeric zero-one outcome vector with at least two of each class.}
+\item{y}{Numeric zero-one outcome vector with at least two records in
+each class.}
 
 \item{reduced, reference}{Numeric vectors of frozen scores in [0, 1].}
 
@@ -35,7 +36,7 @@ estimated from these records, its uncertainty is not reflected in the
 limits.}
 
 \item{cluster}{Optional vector of cluster identifiers, one per record
-and aligned with y, such as a patient identifier. Records in one
+and aligned with \code{y}, such as a patient identifier. Records in one
 cluster may be dependent. Different clusters must be independent. Use
 a single vector of character, numeric or factor labels. This is not a
 population label as in \code{\link{paired_region}}.}
@@ -44,7 +45,7 @@ population label as in \code{\link{paired_region}}.}
 Default is one plus twice the number of expansions for this assessment.
 Increase it to include all other planned sites, outcomes and contrasts.}
 
-\item{alpha}{Error probability for the complete family in (0, 1).}
+\item{alpha}{Family error probability in (0, 1).}
 }
 \value{
 An object of class \code{width_comparison}, a list with
@@ -81,26 +82,32 @@ directions (reduce, retain or expand) remain compatible with the stated
 tolerance.
 }
 \details{
-Fit and freeze all rules before evaluation. Rows must be aligned.
-  If identifiers are supplied on any input, supply matching unique row
-  identifiers on all four inputs. Scores returned by \code{predict()}
-  often carry row names. Give \code{y} the same names, or drop them with
-  \code{unname()} on the vectors and \code{rownames(expanded) <- NULL}
-  on the matrix. Cluster labels refer to rows in this same order.
+Fit and freeze all rules before evaluation. The rows of all
+  inputs must refer to the same records in the same order. If any of
+  \code{y}, \code{reduced}, \code{reference} and \code{expanded} carries
+  names (row names for \code{expanded}), all four must carry the same
+  unique names in the same order. Scores returned by \code{predict()} are
+  often named after the rows of the data; give \code{y} the same names,
+  or drop them with \code{unname()} on the vectors and
+  \code{rownames(expanded) <- NULL} on the matrix. \code{cluster} refers
+  to the rows in the same order and, if named, must carry the names of
+  \code{y}.
 
-  The rule prefers the simplest adequate score. Reduce if the reduced
-  score is within \code{margin} of the smallest loss. Otherwise retain
-  the reference if it is within \code{margin}. Otherwise expand. The
-  function applies this rule to every vector of losses allowed by the
-  simultaneous limits and returns each direction that can result.
+  The rule prefers the simplest adequate score: reduce if the loss of
+  the reduced score is within \code{margin} of the smallest loss,
+  otherwise retain the reference if its loss is within \code{margin},
+  otherwise expand. The function applies this rule to every vector of
+  losses allowed by the simultaneous limits and returns each direction
+  that can result.
 
   The limits come from the betting method, conditional on the observed
   class labels and the class weights. If \code{cluster} is supplied, the
-  basic observations are weighted cluster averages. Dependence inside a
-  cluster is arbitrary. Independence is needed between clusters only.
-  This is not a survey-weighted analysis.
+  basic observations are cluster averages, each carrying the total weight
+  of its records, so the limits still concern the losses reported in
+  \code{loss}. Dependence within a cluster may be arbitrary; independence
+  is needed only between clusters. This is not a survey-weighted analysis.
   Do not use pooled cross-validation scores for confirmatory inference.
-  The function does not train models, choose a clinical tolerance, or
+  The function does not train models, choose a clinical tolerance or
   establish that a particular block cannot be replaced.
 }
 \examples{

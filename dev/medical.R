@@ -24,6 +24,6 @@ analyse <- function(grouped = FALSE) {
 stopifnot(nrow(ci) == 315L)
 cat("Record independence, exploratory margin 0.001\n")
 stopifnot(identical(analyse(), "AD"))
-cat("Sampling groups, exploratory margin 0.001\n")
+cat("Survey groups, exploratory margin 0.001\n")
 stopifnot(!length(analyse(TRUE)))
 cat("Neither design supports a common expansion at 0.01.\n")

@@ -1,4 +1,4 @@
-test_that("subsets retain the original calibration and row order", {
+test_that("subsets keep the original error allocation and row order", {
   m <- cbind(full = rep(.2, 90), small = rep(.1, 90), large = rep(.5, 90))
   z <- paired_region(m, rep(c("B", "A"), times = c(60, 30)), allowance = .1)
   a <- restrict_region(z, c("large", "full"), "A")
@@ -11,5 +11,6 @@ test_that("subsets retain the original calibration and row order", {
   expect_equal(a$d$A, z$d$A[c(3, 1), c(3, 1)])
   expect_error(restrict_region(z, "full"), "two")
   expect_error(restrict_region(z, groups = "C"), "names")
-  expect_output(print(a), "Original")
+  expect_output(print(a), "2 candidates in 1 population")
+  expect_output(print(a), "comparisons in the simultaneous family: 12")
 })

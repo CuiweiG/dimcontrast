@@ -20,8 +20,8 @@ if (identical(status, "Status: 1 NOTE")) {
   why <- why[nzchar(why) & !startsWith(why, "Maintainer:")]
   surname <- "^(Clopper|Ramdas|Waudby) \\([0-9:, ]+\\)$"
   why <- why[why != "Possibly misspelled words in DESCRIPTION:" & !grepl(surname, why)]
-  if (!identical(why, "New submission")) stop("Unresolved incoming note. Review 00check.log.")
+  if (!identical(why, "New submission")) stop("Unexpected incoming note; see 00check.log.")
 } else if (!identical(status, "Status: OK")) {
-  stop("Unresolved check findings. Review 00check.log.")
+  stop("R CMD check reported problems; see 00check.log.")
 }
 cat(status, "\n", grep("^\\[ FAIL ", test, value = TRUE), "\n")

@@ -1,24 +1,33 @@
 Aggregate held-out loss contrasts for the case study in
 vignette("medical-widths", package = "dimcontrast").
 
-These are derived statistics computed by the package author in December
-2026. No individual records or fitted scores are included. The processing
-code is not part of this package. The table is supplied so that the case
-study runs offline. It is an illustration of the software and makes no
-claim of clinical utility.
+The package author computed these statistics in December 2026. The file
+contains no individual records or fitted scores, and the processing code
+is not part of the package. The table is supplied so that the case study
+runs offline; it illustrates the software and makes no claim of clinical
+utility.
 
 Columns
-task and panel identify a single assessment. n and events are counts repeated
-on its 15 contrast rows. Never sum these counts across model pairs. Pressure,
-Diabetes, Asthma, Arthritis, Stroke and Infarct use concurrent self-reports.
-Dense uses ICU series. Shared is mortality transfer. Readmit is readmission.
-R is the selected reduction and B the reference. A, D and P are absolute
-values, absolute differences and products. Each expansion contains B.
-gain is loss(to) minus loss(from), using class-balanced Brier loss.
-lower and upper use independent records. group_lower and group_upper use
-survey groups for the sensitivity analysis. These are two separate analyses
-of 315 contrasts at family error probability 0.025. Grouping does not change
-the hospital tables. The survey outcomes overlap within each panel.
+task and panel identify one assessment. n and events give the numbers of
+records and of positive outcomes in that assessment; they are repeated on
+its 15 contrast rows and must not be summed across rows. Pressure (high
+blood pressure), Diabetes, Asthma, Arthritis, Stroke and Infarct (heart
+attack) are self-reported conditions recorded at the same time as the
+inputs. Dense uses ICU time series from the PhysioNet challenge. Shared
+applies the mortality models trained on the PhysioNet data to SUPPORT2.
+Readmit is hospital readmission in the Diabetes 130-US Hospitals data.
+R is the selected reduction and B the reference. A, D and P add absolute
+values, absolute pair differences and pair products; joined letters
+combine these blocks, and each expansion contains B. gain is loss(to)
+minus loss(from) under class-balanced Brier loss.
+lower and upper treat records as independent. group_lower and group_upper
+treat survey groups as the independent units: sampling units within each
+survey year in NHIS, states or territories in BRFSS and masked sampling
+units in NHANES. Each set of limits covers all 315 contrasts at a family
+error probability of 0.025. For the hospital assessments the grouped
+limits equal the record-level limits. Within each survey panel the
+outcomes are recorded on the same respondents, so the assessments of that
+panel are not independent of one another.
 
 Sources
 National Health Interview Survey (NHIS), Sample Adult public-use files,
@@ -29,13 +38,18 @@ Centers for Disease Control and Prevention.
 National Health and Nutrition Examination Survey (NHANES), public-use
 files, cycles G, H, I and P. National Center for Health Statistics,
 Centers for Disease Control and Prevention.
-PhysioNet Computing in Cardiology Challenge 2012, version 1.0.0. Silva,
-Moody, Scott, Celi and Mark, Computing in Cardiology 39 (2012), 245-248.
+PhysioNet Computing in Cardiology Challenge 2012, version 1.0.0, made
+available under the Open Data Commons Attribution License v1.0,
+https://opendatacommons.org/licenses/by/1-0/. Silva, Moody, Scott, Celi
+and Mark, Computing in Cardiology 39 (2012), 245-248. PhysioNet: Pollard,
+Moody, Lehman, Gow, Fernandes, Xie, Johnson, Mark and Heldt, Nature
+Health (2026), DOI 10.1038/s44360-026-00096-z.
 SUPPORT2, Knaus and colleagues, Annals of Internal Medicine 122 (1995),
 191-203. Data obtained from https://hbiostat.org/data/ courtesy of the
 Vanderbilt University Department of Biostatistics.
 Diabetes 130-US Hospitals, Clore, Cios, DeShazo and Strack (2014),
-UCI Machine Learning Repository, DOI 10.24432/C5230J, CC BY 4.0.
+UCI Machine Learning Repository, DOI 10.24432/C5230J, CC BY 4.0,
+https://creativecommons.org/licenses/by/4.0/.
 Changes include filtering records, constructing predictors and computing
 aggregate loss contrasts. The data providers bear no responsibility for
 these analyses or their interpretation.

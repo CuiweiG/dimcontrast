@@ -1,4 +1,4 @@
-# Record check inputs without exposing environment variables or credentials.
+# Record the R version, commit, packages and tools used by the check.
 track <- Sys.getenv("TRACK")
 cat("R track", track, "\nCommit", Sys.getenv("GITHUB_SHA"), "\n")
 if (track == "devel") stopifnot(grepl("development|unstable", R.version.string, ignore.case = TRUE))

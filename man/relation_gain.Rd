@@ -7,19 +7,22 @@
 relation_gain(
   evidence,
   margin = 0.01,
-  sites = unique(as.character(evidence$site)),
-  contexts = unique(as.character(evidence$context))
+  sites = unique(id_text(evidence$site)),
+  contexts = unique(id_text(evidence$context))
 )
 }
 \arguments{
-\item{evidence}{A data frame with columns site, context, lower and upper.
+\item{evidence}{A data frame with columns \code{site}, \code{context},
+\code{lower} and \code{upper}.
 Give one row per site and context. The lower and upper limits concern
 Brier gain, computed as loss without the block less loss with it.}
 
 \item{margin}{Non-negative loss improvement required for inclusion.}
 
 \item{sites, contexts}{Expected site and context identifiers. Pass these
-explicitly to check completeness against a predeclared study design.}
+explicitly to check completeness against a predeclared study design.
+Numbers and factors are compared as text, with numbers written out in
+full.}
 }
 \value{
 A data frame with one row per context and columns
@@ -27,16 +30,16 @@ A data frame with one row per context and columns
   \code{upper} (smallest upper limit), \code{limiting_site} (site with
   the smallest lower limit), \code{supported} (whether every lower
   limit in this context exceeds the margin) and \code{all_contexts}
-  (whether this holds in every context). An upper limit at or below the
-  margin at any site rules out the uniform claim in that context on the
-  joint event.
+  (whether this holds in every context). On the event that all
+  intervals cover, an upper limit at or below the margin at any site
+  excludes a gain above the margin at every site in that context.
 }
 \description{
-Compare the fit with and without one specified block in each context.
-A context defines which other blocks are present. Positive paired gain
-favours including the new block. Supply simultaneous intervals with
-comparable error control across sites, contexts and inspected blocks.
-This summary does not adjust raw intervals or test feature independence.
+Compare the loss with and without one specified block in each context,
+where a context defines which other blocks are present. A positive
+paired gain favours including the added block. Supply limits from one
+simultaneous family covering all sites, contexts and inspected blocks;
+the function does not adjust the limits.
 }
 \examples{
 e <- data.frame(site = c("a", "b"), context = "reference",

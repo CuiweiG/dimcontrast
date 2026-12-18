@@ -2,7 +2,7 @@
 % Please edit documentation in R/width-frontier.R
 \name{width_frontier}
 \alias{width_frontier}
-\title{Find the complete tolerance range for each feature width}
+\title{Find the tolerance range for each direction}
 \usage{
 width_frontier(models, contrasts, reduced = "R", reference = "B", pad = 1e-12)
 }
@@ -10,14 +10,15 @@ width_frontier(models, contrasts, reduced = "R", reference = "B", pad = 1e-12)
 \item{models}{Distinct model names, including the reduced and reference
 rules and at least one expanded rule.}
 
-\item{contrasts}{Data frame with columns from, to, lower, upper. Bounds
-apply to loss(to) minus loss(from). Losses are in the unit interval.}
+\item{contrasts}{Data frame with columns \code{from}, \code{to},
+\code{lower} and \code{upper}. Bounds apply to loss(to) minus
+loss(from). Losses are in the unit interval.}
 
 \item{reduced, reference}{Names of the single reduced and reference rules.}
 
-\item{pad}{Non-negative outward numerical allowance on each edge. Use zero
-for exact binary fractions in small examples. With a positive allowance
-boundary ties may give more than one direction.}
+\item{pad}{Non-negative outward padding of each edge, to absorb rounding.
+Use zero for exact binary fractions in small examples. With positive
+padding, boundary ties may give more than one direction.}
 }
 \value{
 A list with
@@ -44,8 +45,8 @@ two tolerances at which the preferred direction switches.
 }
 \details{
 Let H[i,j] bound loss(j) minus loss(i) after shortest-path
-  closure. For R, B and the set of expansions, preference goes to the
-  simplest action within the specified tolerance of the best score.
+  closure. The rule chooses R if its loss is within the tolerance of the
+  smallest loss, otherwise B if its loss is, and otherwise an expansion.
   Each row of H can be attained simultaneously by translating that row
   into the unit interval. This gives exact bounds for the two switching
   thresholds over the difference constraints in real arithmetic.

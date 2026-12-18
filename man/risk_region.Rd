@@ -8,9 +8,12 @@ risk_region(upper, allowance = 0)
 }
 \arguments{
 \item{upper}{A named list of finite numeric matrices on the loss scale
-from zero to one. Give identical candidate row and column names.}
+from zero to one, one per population, or a single matrix, which is
+treated as one population called \code{"overall"}. Give identical candidate
+row and column names.}
 
-\item{allowance}{Non-negative allowance, in loss units, for each group.
+\item{allowance}{Non-negative allowance, in loss units, for each
+population.
 Use a single value or a named vector. The score subtracts this amount
 from each local excess before taking the maximum.}
 }
@@ -35,12 +38,12 @@ bound on risk i less risk j. The diagonal is set to zero after checking
 feasibility. The function closes all differences by shortest paths.
 }
 \details{
-Each matrix represents inequalities between risks. Intersect
-  the supplied bounds with a maximum difference of one and close paths
-  before subsetting. A negative cycle indicates conflicting inequalities.
+Each matrix represents inequalities between risks. The
+  supplied bounds are capped at one and closed by shortest paths; a
+  negative cycle indicates conflicting inequalities.
   Simultaneous coverage of supplied limits is the caller's responsibility.
-  Note that \code{\link{width_set}} stores its closed matrix the other
-  way round, with entry (i, j) bounding loss j less loss i.
+  \code{\link{width_set}} stores its closed matrix the other way round,
+  with entry (i, j) bounding loss j less loss i.
 }
 \examples{
 a <- c(narrow = .14, current = .18, wide = .22)

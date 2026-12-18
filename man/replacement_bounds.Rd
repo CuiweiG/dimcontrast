@@ -7,9 +7,10 @@
 replacement_bounds(anchors, disagreement)
 }
 \arguments{
-\item{anchors}{Data frame with weight, lower and upper. Weight is the
-proportion assigned to the right predictor. Give simultaneous gain
-intervals at distinct weights including zero and one.}
+\item{anchors}{Data frame with columns \code{weight}, \code{lower} and
+\code{upper}. The weight is the proportion assigned to the right
+predictor. Give simultaneous gain intervals at 2 to 41 weights,
+including zero and one, at least 0.0001 apart.}
 
 \item{disagreement}{Length-two vector of simultaneous bounds on the mean
 squared difference of the two comparator predictions.}
@@ -31,7 +32,7 @@ A list with
 \description{
 Turn simultaneous gain intervals at a few mixing weights into limits
 for the gain of a candidate over the best fixed mixture of two rival
-rules, over every weight between zero and one.
+rules, taken over all weights between zero and one.
 }
 \details{
 A positive gain means that the candidate has lower loss.
@@ -39,8 +40,11 @@ A positive gain means that the candidate has lower loss.
   the best mixture. The bounds are sharp for the stated linear interval
   constraints in exact arithmetic. They can be conservative for actual
   squared losses. Inspect the feasibility of the two extremal witnesses.
-  Floating-point enumeration requires well separated weights. Treat a
-  bound indistinguishable from a decision threshold as unresolved.
+  The vertices are found from every triple of constraints, so the time
+  grows with the cube of the number of anchors, reaching a few seconds
+  at the limit of 41 anchors. Floating-point enumeration also requires
+  well-separated weights. A bound indistinguishable from a decision
+  threshold should be treated as unresolved.
 }
 \examples{
 a <- data.frame(weight = c(0, 1), lower = c(0.1, 0.1),

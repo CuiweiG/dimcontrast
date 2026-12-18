@@ -12,10 +12,12 @@ paired_width_error(
 )
 }
 \arguments{
-\item{possible}{Non-empty list, one vector of feasible codes per task.}
+\item{possible}{Non-empty list with one vector of compatible direction
+codes per task.}
 
-\item{proposed, comparator}{One decision per task. Use R, B or E. Apply
-the declared fallback to deferred decisions first.}
+\item{proposed, comparator}{One decision per task, coded R, B or E. If a
+policy withholds a decision on a task, substitute its prespecified
+fallback direction first.}
 
 \item{weights}{Non-negative relative task weights with positive sum.}
 }
@@ -35,7 +37,10 @@ difference in the proportion of wrong choices between the policies.
 Both choices face the same unknown target on each task.
   The bounds are attained on the Cartesian product of the supplied sets.
   Correlations across tasks do not invalidate simultaneous input coverage,
-  and the bounds describe these tasks only.
+  and the bounds describe these tasks only. Names are optional. Where two
+  or more of \code{possible}, \code{proposed}, \code{comparator} and
+  \code{weights} carry names, the names must agree, so that every input
+  lists the tasks in the same order.
 }
 \examples{
 paired_width_error(list(c("R", "B"), "E"), c("R", "E"), c("R", "B"))

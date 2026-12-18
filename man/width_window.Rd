@@ -8,7 +8,7 @@ width_window(negative, positive, margin = 0.01)
 }
 \arguments{
 \item{negative, positive}{Lists named eb, rb and er with paired interval
-tables as for \code{width_decision}, at positive-class weights 0 and
+tables as for \code{\link{width_decision}}, at positive-class weights 0 and
 1 respectively. Use simultaneous limits covering both classes. Each
 row must denote the same site across all six tables.}
 
@@ -28,11 +28,13 @@ given to the positive class. Starting from intervals computed at weights
 zero and one, find the weights at which each direction is supported.
 }
 \details{
-Linearly interpolate the supplied class endpoints. The returned
+Limits at intermediate weights are obtained by linear
+  interpolation between those supplied for the two classes. The returned
   intervals solve the resulting inequalities exactly in real arithmetic,
-  subject to rounding in the endpoint calculations. They cover every
-  mixture of the listed sites for a common positive-class weight. This
-  is a change of loss weighting, with conditional distributions fixed.
+  subject to rounding in the endpoint calculations. A weight inside a
+  returned range supports the direction at every listed site, with the
+  same positive-class weight at all of them. Changing the weight changes
+  how the loss is weighted, not the class-conditional distributions.
   No optimality outside the specified model menu is implied.
 }
 \examples{

@@ -1,4 +1,4 @@
-test_that("each companion set is checked on the full site grid", {
+test_that("each context is checked on the full site grid", {
   x <- data.frame(site = rep(c("x", "y"), 2), context = rep(c("B", "BD"), each = 2),
                   lower = c(0.02, 0.01, 0.03, 0.04), upper = c(0.04, 0.03, 0.05, 0.05))
   a <- relation_gain(x)
@@ -16,4 +16,19 @@ test_that("each companion set is checked on the full site grid", {
   expect_error(relation_gain(transform(x, lower = NA_real_)), "finite numbers")
   expect_error(relation_gain(x, -1))
   expect_error(relation_gain(NULL))
+  num <- transform(x, site = rep(1:2, 2))
+  expect_equal(relation_gain(num, sites = 1:2)$lower, a$lower)
+  expect_equal(relation_gain(num, sites = factor(1:2))$upper, a$upper)
+  big <- transform(x, site = rep(c(1e5, 2e5), 2))
+  expect_equal(relation_gain(big, sites = c(100000L, 200000L))$lower, a$lower)
+  expect_identical(relation_gain(big)$limiting_site, c("200000", "100000"))
+  expect_error(relation_gain(transform(x, site = c(NA, "y", "x", "y"))),
+               "evidence\\$site")
+  expect_error(relation_gain(transform(x, context = c(" ", "B", "BD", "BD"))),
+               "non-blank")
+  expect_error(relation_gain(x, sites = c("x", NA)), "distinct, non-missing")
+  expect_error(relation_gain(x, sites = c("x", "x", "y")), "distinct")
+  expect_error(relation_gain(x, sites = list("x", "y")),
+               "vectors of identifiers")
+  expect_error(relation_gain(x, sites = "x"), "one row per expected site")
 })

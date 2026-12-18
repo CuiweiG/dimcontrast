@@ -97,3 +97,15 @@ test_that("malformed input and absent groups are rejected", {
   inf[3, 1] <- NaN
   expect_error(paired_region(inf), "finite")
 })
+
+test_that("unit sizes as weights give the mean over records", {
+  set.seed(8)
+  size <- rep(1:4, 10)
+  unit <- rep(seq_along(size), size)
+  loss <- cbind(R = stats::runif(length(unit)), B = stats::runif(length(unit)))
+  means <- rowsum(loss, unit) / size
+  expect_equal(c(paired_region(means, weights = size)$estimate),
+               unname(colMeans(loss)))
+  expect_false(isTRUE(all.equal(c(paired_region(means)$estimate),
+                                unname(colMeans(loss)))))
+})

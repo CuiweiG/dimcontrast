@@ -42,6 +42,9 @@ gain_geometry <- function(left, right, disagreement) {
 
 segment_basis <- function(t) cbind(1 - t, t, -t * (1 - t))
 
+# The vertex search visits every triple of constraints.
+max_anchors <- 41L
+
 # Enumerate intersections in a bounded, three-dimensional half-space system.
 moment_corners <- function(axis, lo, hi, q) {
   v <- rbind(segment_basis(axis), c(0, 0, 1))
@@ -93,11 +96,12 @@ segment_argmin <- function(l, r, q) {
 #'
 #' Turn simultaneous gain intervals at a few mixing weights into limits
 #' for the gain of a candidate over the best fixed mixture of two rival
-#' rules, over every weight between zero and one.
+#' rules, taken over all weights between zero and one.
 #'
-#' @param anchors Data frame with weight, lower and upper. Weight is the
-#'   proportion assigned to the right predictor. Give simultaneous gain
-#'   intervals at distinct weights including zero and one.
+#' @param anchors Data frame with columns \code{weight}, \code{lower} and
+#'   \code{upper}. The weight is the proportion assigned to the right
+#'   predictor. Give simultaneous gain intervals at 2 to 41 weights,
+#'   including zero and one, at least 0.0001 apart.
 #' @param disagreement Length-two vector of simultaneous bounds on the mean
 #'   squared difference of the two comparator predictions.
 #' @details A positive gain means that the candidate has lower loss.
@@ -105,8 +109,11 @@ segment_argmin <- function(l, r, q) {
 #'   the best mixture. The bounds are sharp for the stated linear interval
 #'   constraints in exact arithmetic. They can be conservative for actual
 #'   squared losses. Inspect the feasibility of the two extremal witnesses.
-#'   Floating-point enumeration requires well separated weights. Treat a
-#'   bound indistinguishable from a decision threshold as unresolved.
+#'   The vertices are found from every triple of constraints, so the time
+#'   grows with the cube of the number of anchors, reaching a few seconds
+#'   at the limit of 41 anchors. Floating-point enumeration also requires
+#'   well-separated weights. A bound indistinguishable from a decision
+#'   threshold should be treated as unresolved.
 #' @return A list with
 #'   \describe{
 #'     \item{lower, upper}{Limits for the gain over the best fixed mixture.}
@@ -137,8 +144,12 @@ replacement_bounds <- function(anchors, disagreement) {
   }
   w <- sort(anchors$weight)
   if (min(w) != 0 || max(w) != 1 || any(diff(w) < 1e-4)) {
-    stop("Include both endpoints and separate weights by at least 0.0001.",
-         call. = FALSE)
+    stop("The anchor weights must include 0 and 1 and be at least 0.0001 ",
+         "apart.", call. = FALSE)
+  }
+  if (nrow(anchors) > max_anchors) {
+    stop("Use at most ", max_anchors, " anchors. The search grows with the ",
+         "cube of their number.", call. = FALSE)
   }
   if (!valid(disagreement) || length(disagreement) != 2L ||
       disagreement[1] < 0 || disagreement[2] > 1 || diff(disagreement) < 0) {
@@ -183,16 +194,19 @@ replacement_bounds <- function(anchors, disagreement) {
        witnesses = wit, feasible = ok, vertices = v)
 }
 
-#' Test an additional relation against a continuum of substitutes
+#' Test an added block against a continuum of substitutes
 #'
-#' A candidate can beat two rival rules separately and still lose to a
-#' mixture of them. Estimate the gain of the candidate over the best fixed
-#' mixture on held-out records and attach simultaneous limits.
+#' A candidate can have a lower loss than each of two rival rules and still
+#' a higher loss than a mixture of them. This function estimates the gain of
+#' the candidate over the best fixed mixture on held-out records, with
+#' simultaneous limits.
 #'
-#' @param y Numeric binary outcomes in independent evaluation units.
+#' @param y Numeric zero-one outcomes in independent evaluation units,
+#'   with at least two records in each class.
 #' @param candidate,left,right Fixed predicted scores in [0, 1].
 #' @param weights Prespecified mixture weights including zero and one.
-#'   Each weight is an anchor at which a gain interval is computed.
+#'   Each weight is an anchor at which a gain interval is computed. Use at
+#'   most 41 weights, at least 0.0001 apart.
 #' @param positive_weight Fixed evaluation weight of the positive class.
 #' @param paths Number of mixture segments in the simultaneous family,
 #'   each using the same number of anchors.
@@ -202,11 +216,14 @@ replacement_bounds <- function(anchors, disagreement) {
 #' @param method \code{"betting"} for the fixed-sample betting limits, or
 #'   \code{"normal"} for an approximate normal interval.
 #' @details Fit and select all rules on independent training data.
-#'   The same rows must be used for every prediction. The intervals
-#'   condition on class counts. The default includes the disagreement
-#'   and five anchor contrasts in one Bonferroni family. Interpolation is
-#'   exact for squared loss on mixtures of scores, not mixtures of logits.
-#'   The normal method warns once if any of its intervals has zero width.
+#'   The same rows must be used for every prediction. The limits are
+#'   conditional on the observed class labels. The default includes the
+#'   disagreement and five anchor contrasts in one Bonferroni family.
+#'   Interpolation is exact for squared loss on mixtures of scores, not on
+#'   mixtures of logits. The normal method warns once if any of its
+#'   intervals has essentially zero length. If any of \code{y},
+#'   \code{candidate}, \code{left} and \code{right} carries names, all four
+#'   must carry the same unique names in the same order.
 #' @return A list with
 #'   \describe{
 #'     \item{gain}{Observed gain of the candidate over the best fixed
@@ -240,12 +257,23 @@ replacement_gain <- function(y, candidate, left, right,
     stop("weights must include 0 and 1 and be at least 0.0001 apart.",
          call. = FALSE)
   }
-  n <- (length(weights) + 1L) * paths + extra
+  if (length(weights) > max_anchors) {
+    stop("Use at most ", max_anchors, " weights. The search grows with the ",
+         "cube of their number.", call. = FALSE)
+  }
+  n <- (length(weights) + 1) * paths + extra
+  if (!is.finite(n)) {
+    stop("paths and extra make the family too large.", call. = FALSE)
+  }
   compare <- function(p, a = candidate) {
     paired_gain(y, p, a, positive_weight, n, alpha, method)
   }
+  # The first two comparisons check the types, so names are checked after.
   l <- compare(left)
   r <- compare(right)
+  check_ids(list(y, candidate, left, right), "y, candidate, left and right",
+            paste("Use the same unique names on all four, or drop them",
+                  "with unname()."))
   at <- lapply(weights, function(t) {
     if (t == 0) l else if (t == 1) r else compare((1 - t) * left + t * right)
   })
@@ -256,7 +284,7 @@ replacement_gain <- function(y, candidate, left, right,
   # Using |left-right| as a residual makes it a [0, 1] Brier contribution.
   delta <- abs(left - right)
   q <- compare(ifelse(y == 1, 1 - delta, delta), y)
-  flat <- vapply(c(at, list(q)), function(z) z$se == 0, logical(1))
+  flat <- vapply(c(at, list(q)), function(z) is_flat(z$se), logical(1))
   if (method == "normal" && any(flat)) warn_flat()
   bounds <- c(max(0, q$lower), min(1, q$upper))
   t <- segment_argmin(l$gain, r$gain, q$gain)

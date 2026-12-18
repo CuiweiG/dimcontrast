@@ -17,21 +17,22 @@ width_set(
 \item{models}{Distinct model names, including the reduced and reference
 rules and at least one expanded rule.}
 
-\item{contrasts}{Data frame with columns from, to, lower, upper. Bounds
-apply to loss(to) minus loss(from). Losses are in the unit interval.}
+\item{contrasts}{Data frame with columns \code{from}, \code{to},
+\code{lower} and \code{upper}. Bounds apply to loss(to) minus
+loss(from). Losses are in the unit interval.}
 
 \item{margin}{Non-negative tolerance from the best loss.}
 
 \item{reduced, reference}{Names of the single reduced and reference rules.}
 
-\item{pad}{Non-negative outward numerical allowance on each edge. Use zero
-for exact binary fractions in small examples. With a positive allowance
-boundary ties may give more than one direction.}
+\item{pad}{Non-negative outward padding of each edge, to absorb rounding.
+Use zero for exact binary fractions in small examples. With positive
+padding, boundary ties may give more than one direction.}
 }
 \value{
 A list with \code{possible}, the compatible direction codes (R
   reduce, B retain, E expand), and \code{upper}, the matrix of upper
-  bounds on loss(column) minus loss(row) after closure. Note that
+  bounds on loss(column) minus loss(row) after closure.
   \code{\link{risk_region}} stores its matrices the other way round.
 }
 \description{
@@ -40,10 +41,12 @@ satisfies a set of simultaneous loss contrasts, and return each
 direction that can result.
 }
 \details{
-Choose the reduced rule if within the margin of the best,
-  otherwise the reference if within it, otherwise expand. The algorithm
-  intersects all reported differences by shortest paths. Given simultaneous
-  intervals it returns a confidence set, conditional on their assumptions.
+The reduced rule is chosen if its loss is within the margin of
+  the smallest loss, otherwise the reference if its loss is, otherwise an
+  expansion. The bounds are combined by a shortest-path closure, which
+  tightens each bound using the others. If the intervals are
+  simultaneous, the result is a confidence set, valid under their
+  assumptions.
   Feasibility concerns the difference constraints alone. Missing pairs are
   allowed. An inconsistent input is rejected. The result agrees with the
   ranges of \code{\link{width_frontier}} at every margin.

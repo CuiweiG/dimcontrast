@@ -42,6 +42,10 @@ test_that("clustered scores, endpoints and identifiers are handled explicitly", 
   expect_error(compare_widths(y, red, ref, m, cluster = 1:2), "one non-missing")
   expect_error(compare_widths(y, red, ref, m, cluster = rep(NA, 16)),
                "one non-missing")
+  named <- stats::setNames(rep(1:4, each = 4), paste0("k", 1:16))
+  expect_error(compare_widths(y, red, ref, m, cluster = named),
+               "differ from those of y")
+  expect_equal(compare_widths(y, red, ref, m, cluster = unname(named))$units, 4)
   expect_error(compare_widths(y, red, ref, m, group = rep(1:4, each = 4)),
                "unused argument")
   expect_error(compare_widths(y, red, ref, m, comparisons = 2))
@@ -59,6 +63,8 @@ test_that("clustered scores, endpoints and identifiers are handled explicitly", 
   rownames(m) <- names(red) <- names(ref) <- names(y)
   expect_equal(compare_widths(y, red, ref, m)$possible, x$possible)
   expect_error(compare_widths(y, red, ref, m[16:1, , drop = FALSE]), "identifiers")
+  rownames(m) <- names(red) <- names(ref) <- names(y) <- rep(c("a", "b"), 8)
+  expect_error(compare_widths(y, red, ref, m), "unique, non-missing and non-blank")
 })
 
 test_that("the frontier matches enumeration of all quarter-grid potentials", {
@@ -234,4 +240,17 @@ test_that("the retention range agrees with a second closure of the paths", {
                        "B" %in% width_set(m, ci, d, pad = 0)$possible)
     }
   }
+})
+
+test_that("a single site has one expansion threshold", {
+  ci <- data.frame(from = c("R", "R", "R", "B", "B", "U"),
+                   to = c("B", "U", "V", "U", "V", "V"),
+                   lower = c(-.5, -1, -.75, -1, -1, -.5),
+                   upper = c(.25, -.25, -.75, -.5, 0, .5))
+  f <- width_frontier(c("R", "B", "U", "V"), ci, pad = 0)
+  expect_equal(max(f$fixed$lower), .25)
+  expect_equal(f$thresholds$lower[1], .5)
+  one <- common_expansion(list(only = f))$thresholds
+  expect_equal(one$lower, c(.5, .5))
+  expect_equal(one$upper, c(1, 1))
 })

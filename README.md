@@ -2,12 +2,12 @@
 
 [![R-CMD-check](https://github.com/CuiweiG/dimcontrast/actions/workflows/check.yaml/badge.svg)](https://github.com/CuiweiG/dimcontrast/actions/workflows/check.yaml)
 
-Should a prediction rule use fewer features, keep the ones it has, or use
-more? **dimcontrast** answers from held-out data. It compares frozen scores
-on the same evaluation records, attaches simultaneous confidence limits
-that hold at the sample size in hand, and reports every direction (reduce,
-retain or expand) that the limits still allow. When the data cannot settle
-the question, it says so.
+**dimcontrast** uses held-out data to decide whether a prediction rule
+should use fewer features, keep its current features or use more. It
+compares frozen scores on the same evaluation records, attaches
+simultaneous confidence limits that hold at the sample size in hand and
+reports every direction (reduce, retain or expand) that the limits still
+allow. If more than one direction remains, the decision is withheld.
 
 ## Installation
 
@@ -24,8 +24,9 @@ remotes::install_github("CuiweiG/dimcontrast")
 
 ## A first comparison
 
-Fit the rules on training data and freeze them. Score a held-out sample.
-Choose the acceptable increase in loss before looking at its outcomes.
+Fit the rules on training data and freeze them, then score a held-out
+sample. Choose the acceptable increase in loss before looking at the
+held-out outcomes.
 
 ```r
 library(dimcontrast)
@@ -53,7 +54,7 @@ s <- sapply(fits, score)
 compare_widths(test$y, reduced = s[, "R"], reference = s[, "B"],
                expanded = s[, c("pair", "noise")], margin = 0.01)
 #> Held-out width comparison on 4000 records (4000 independent units with positive weight)
-#> Tolerance 0.01, family error 0.05 over 5 two-sided contrasts
+#> Tolerance 0.01, family error probability 0.05 over 5 two-sided contrasts
 #>
 #> Decision    withhold
 #> Compatible  retain, expand
@@ -69,33 +70,37 @@ compare_widths(test$y, reduced = s[, "R"], reference = s[, "B"],
 #>  reduction   0.0303 0.0219 0.0385
 ```
 
-The rule prefers the simplest adequate score. Reduce if the reduced score
-is within the tolerance of the smallest loss, otherwise retain the
-reference if it is, otherwise expand. Here the expansion with the product
-term has the smallest observed loss. Its advantage over the reference is
-estimated at 0.012 with limits from 0.0064 to 0.018, so at a tolerance of
-0.01 both retaining and expanding remain compatible and no decision is
-made. At 0.005 the same data support expansion.
+The rule prefers the simplest adequate score: reduce if the loss of the
+reduced score is within the tolerance of the smallest loss, otherwise
+retain the reference if its loss is, otherwise expand. Here the expansion
+with the product term has the smallest observed loss. The expansion
+threshold, the advantage of the best expansion over the better of the two
+simpler rules, is estimated at 0.012 with limits from 0.0064 to 0.018. At
+a tolerance of 0.01 both retaining and expanding therefore remain
+compatible, and the decision is withheld. At 0.005 the same data support
+expansion.
 
 ## What the limits assume
 
 * Evaluation units are independent, and none was used to fit or tune a
   rule.
 * Losses lie between zero and one.
-* Class weights, clusters, the tolerance and the number of comparisons
-  are fixed before the evaluation outcomes are seen.
+* The positive-class weight, clusters, the tolerance and the number of
+  comparisons are fixed before the evaluation outcomes are seen. The
+  limits are conditional on the observed class labels.
 
 Under these conditions all contrasts lie inside their limits at once with
-probability at least one minus the family error. No large-sample
-approximation is involved, and units need not share a distribution. The
-construction adapts the betting approach of Waudby-Smith and Ramdas (2024)
-to a fixed sample with unequal weights. The limits are wider than
-normal-theory intervals. `vignette("dimcontrast")` shows how much wider,
-and a case in which the normal interval misses far more often than its
-nominal rate. With a few hundred records expect the answer to be
-withheld. That is the intended behaviour.
+probability at least one minus the family error probability. No
+large-sample approximation is involved, and units need not share a
+distribution. The construction adapts the betting approach of
+Waudby-Smith and Ramdas (2024) to a fixed sample with unequal weights.
+The limits are wider than normal-theory intervals; `vignette("dimcontrast")`
+shows how much wider, and gives a case in which the normal interval misses
+far more often than its nominal rate. With a few hundred records the
+decision will usually be withheld, because the limits are then too wide to
+separate the directions.
 
-## Choose the question
+## Functions by question
 
 | Question | Function |
 | --- | --- |
@@ -104,9 +109,10 @@ withheld. That is the intended behaviour.
 | Which directions fit a set of loss contrasts? | `width_set()` |
 | At which tolerances does the answer change? | `width_frontier()` |
 | Does one expansion hold at every site? | `common_expansion()` |
-| Do several sites agree on a direction? | `width_decision()`, `width_window()` |
+| Do several sites agree on a direction? | `width_decision()` |
+| For which positive-class weights does a direction hold at every site? | `width_window()` |
 | Does an added block help in every context? | `relation_gain()` |
-| Which added blocks deserve an independent test? | `select_relations()` |
+| Which expansion should go forward to an independent test? | `select_relations()` |
 | Can a mixture of rivals replace an expansion? | `replacement_gain()`, `replacement_bounds()`, `gain_geometry()` |
 | Which family of candidates is best across populations? | `paired_region()`, `risk_region()`, `restrict_region()`, `family_gap()`, `decide_dimension()` |
 | Which of two policies makes fewer wrong choices? | `paired_width_error()` |
@@ -128,7 +134,7 @@ equal predictive ability.
 [seqbench](https://CRAN.R-project.org/package=seqbench) compare forecasters
 or algorithms sequentially with anytime-valid confidence sequences.
 **dimcontrast** answers a different question. The evaluation sample is
-fixed, the candidates are ordered by size, and the result is a direction
+fixed, the candidates are ordered by width, and the result is a direction
 together with the tolerances at which it holds.
 
 ## Vignettes
@@ -143,13 +149,13 @@ together with the tolerances at which it holds.
 
 ## Before analysing a medical study
 
-The target is conditional on the submitted rules and the named populations.
-Do not tune on the evaluation outcomes. Do not count beats, visits or cells
-from one person as independent units. Pass the person as `cluster` instead.
-A stratified case-control sample measures the loss under the stated class
-weights and says nothing about calibration at another prevalence. A
-decision from this package is a statistical statement under the conditions
-above. It is not evidence of clinical benefit.
+The target is conditional on the supplied rules and the named
+populations. The evaluation outcomes must play no part in tuning. Beats,
+visits or cells from one person are not independent units; pass the person
+as `cluster` instead. A stratified case-control sample measures the loss
+under the stated class weights and says nothing about calibration at
+another prevalence. A decision from this package is a statistical
+statement under the conditions above, not evidence of clinical benefit.
 
 ## Citation
 
@@ -158,8 +164,8 @@ method of
 
 Waudby-Smith, I. and Ramdas, A. (2024). Estimating means of bounded random
 variables by betting. *Journal of the Royal Statistical Society Series B*,
-86(1), 1-27. <https://doi.org/10.1093/jrsssb/qkad009>
+86, 1-27. <https://doi.org/10.1093/jrsssb/qkad009>
 
 ## Licence
 
-MIT. See `LICENSE`.
+MIT. The full text is in `LICENSE.md` in the GitHub repository.

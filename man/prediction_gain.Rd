@@ -15,7 +15,8 @@ prediction_gain(
 )
 }
 \arguments{
-\item{y}{Binary numeric observed labels. Both classes must occur twice.}
+\item{y}{Binary numeric observed labels, with at least two records in
+each class.}
 
 \item{reference, candidate}{Numeric vectors of fixed scores in [0, 1].}
 
@@ -25,7 +26,7 @@ default 0.5 gives a class-balanced Brier loss.}
 \item{comparisons}{Number of two-sided intervals in the family. Include
 every site, task and comparison to be covered together.}
 
-\item{alpha}{Total error probability in (0, 1). It is guaranteed for
+\item{alpha}{Family error probability in (0, 1). It is guaranteed for
 the betting method and nominal for the normal method.}
 
 \item{method}{\code{"betting"} for the fixed-sample betting limits, or
@@ -46,24 +47,29 @@ A one-row data frame with columns
   }
 }
 \description{
-Positive gain favours the candidate. Each observation must have predictions
-from both rules. Evaluate on independent observations excluded from model
-fitting and tuning. The positive-class weight is fixed in advance and is
-not estimated from the sample.
+Estimate the difference in class-weighted Brier loss between a reference
+and a candidate rule on the same records, with simultaneous confidence
+limits. A positive gain favours the candidate. Evaluate on independent
+records that took no part in fitting or tuning. The positive-class weight
+is fixed in advance and is not estimated from the sample.
 }
 \details{
 The mean reduction in loss is twice the weighted mean product
   of reference residual and prediction change, less the weighted mean
-  squared change. The betting method conditions on membership and
-  weights. It requires independent units and fixed predictions given
-  training, without a common distribution assumption. The normal
-  approximation uses independent sampling within each class and needs
-  adequate counts and non-degenerate variance. Its error probability can
-  far exceed \code{alpha} when few records differ between the two
-  rules. If the differences are constant within each class, the normal
-  interval has zero width and a warning is given. Neither method handles
-  repeated observations of a patient or training dependence between
-  cross-validation folds. Allocate multiplicity before looking at results.
+  squared change. The betting method is conditional on the observed
+  class labels and the class weights. It requires independent units and
+  predictions fixed by training, but not that the units share a
+  distribution. The normal approximation uses independent sampling
+  within each class and needs adequate counts and non-degenerate
+  variance. Its error probability can far exceed \code{alpha} when few
+  records differ between the two rules. If the differences are constant
+  within each class that carries weight, or nearly so, the normal
+  interval has essentially zero length and a warning is given. Neither
+  method handles repeated observations of a patient or training
+  dependence between cross-validation folds. Fix the size of the family
+  (\code{comparisons}) before looking at the results. If any of
+  \code{y}, \code{reference} and \code{candidate} carries names, all
+  three must carry the same unique names in the same order.
 }
 \examples{
 y <- c(0, 0, 1, 1)

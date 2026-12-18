@@ -1,6 +1,67 @@
-# dimcontrast 0.10.0
+# dimcontrast 0.10.1
 
 First release on CRAN.
+
+## Breaking changes
+
+* `select_relations()` now takes the reduced scores before the reference
+  scores, in the order used by `compare_widths()`. Calls that pass these
+  two arguments by position must swap them.
+* `prediction_gain()`, `replacement_gain()` and `select_relations()` now
+  check names as `compare_widths()` does: if any input is named, all must
+  carry the same unique names in the same order. Scores named in a
+  different order therefore give an error instead of a mispaired result.
+  Scores from `predict()` are usually named, so give the outcome the same
+  names or drop them with `unname()`.
+* `replacement_bounds()` and `replacement_gain()` accept at most 41
+  anchors, since their cost grows with the cube of that number.
+
+## Bug fixes and improvements
+
+* `paired_width_error()` checks that task names agree.
+* `replacement_gain()` computes the size of the family in double
+  precision, so a very large `paths` no longer overflows, and it stops if
+  that size is not finite.
+* The normal method of `prediction_gain()` and `replacement_gain()` warns
+  when the paired differences are nearly constant within each class that
+  carries weight, not only when they are exactly constant.
+* `select_relations()` accepts a data frame of expanded scores. A loss
+  within 1e-12 of the smallest now counts as tied when each rival and
+  `standard` are chosen, and the intersection test allows the same 1e-12
+  for rounding.
+* With a single site, `common_expansion()` reports the tighter of its two
+  sets of threshold limits in both rows.
+* `relation_gain()` accepts numbers or factors in `sites` and `contexts`
+  and compares all identifiers as text, with numbers written out in full,
+  so that `100000` and `100000L` match. Missing or blank labels in
+  `evidence` are reported as such.
+* Several error messages now name the argument at fault. Duplicated,
+  missing or blank names are reported separately from names that differ,
+  and every function states the same condition on `alpha`.
+* Printed results give the family error probability in full, use the
+  singular for a single population and label the number of one-sided
+  comparisons in a region more clearly.
+
+## Documentation
+
+* The help pages, README and vignettes now state that the limits are
+  conditional on the observed class labels: only the positive-class weight
+  is fixed in advance, and the weight of each record depends on the number
+  of records in its class.
+* `paired_region()` states which mean its limits concern and how to
+  target the mean over records.
+* The replacement vignette uses an example in which a mixture beats the
+  candidate. The medical vignette reports that the limits allowing for
+  survey groups are too wide to settle the transfer question.
+* `inst/extdata/provenance.txt` defines the survey groups behind
+  `group_lower` and `group_upper`, gives the licence of the PhysioNet data,
+  links both licences and adds the citation for PhysioNet.
+* The help pages, README and vignettes were revised for accuracy and use
+  their terms consistently.
+
+# dimcontrast 0.10.0
+
+First public version, released on GitHub only.
 
 * `compare_widths()` compares a reduced, a reference and one or more
   expanded scores on the same held-out records. It reports every direction

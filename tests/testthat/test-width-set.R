@@ -11,7 +11,8 @@ test_that("closed ranges respect strict witnesses at equality", {
   expect_error(width_set(menu, x), "Inconsistent")
   expect_error(width_set(menu[-1], x), "three distinct names")
   expect_error(width_set(c(menu, "A"), x), "three distinct names")
-  expect_error(width_set(menu, x, pad = -1), "pad must be a single number")
+  expect_error(width_set(menu, x, pad = -1),
+               "pad must be a single non-negative number")
   x$to <- factor(x$to)
   expect_error(width_set(menu, x), "character columns from and to")
 })
@@ -48,4 +49,10 @@ test_that("paired errors use the same truth for both policies", {
   expect_error(paired_width_error(u, p, "E"))
   expect_error(paired_width_error(u, p, p, rep(0, 3)), "positive sum")
   expect_error(paired_width_error(list("x"), "B", "B"))
+  names(u) <- names(p) <- c("t1", "t2", "t3")
+  expect_equal(paired_width_error(u, p, c("B", "R", "B"), c(5, 2, 1))$lower,
+               -3 / 8)
+  expect_error(paired_width_error(u[3:1], p, c("B", "R", "B")), "Task names")
+  expect_error(paired_width_error(u, p, stats::setNames(p, c("a", "b", "c"))),
+               "Task names")
 })

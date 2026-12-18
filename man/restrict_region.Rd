@@ -2,7 +2,7 @@
 % Please edit documentation in R/restrict.R
 \name{restrict_region}
 \alias{restrict_region}
-\title{Restrict a simultaneous comparison to selected candidates or sites}
+\title{Restrict a simultaneous comparison to selected candidates or populations}
 \usage{
 restrict_region(region, models = region$models, groups = region$groups)
 }
@@ -17,13 +17,14 @@ restrict_region(region, models = region$models, groups = region$groups)
 \value{
 An object of class \code{risk_region}, as described for
   \code{\link{risk_region}}, for the selected candidates and
-  populations. The error bound, method and comparison count of the full
-  region are kept, so its limits remain simultaneously valid. No
-  unobserved population is added.
+  populations. The family error probability, method and comparison
+  count of the full region are kept, so its limits remain simultaneously
+  valid. Populations absent from the original region cannot be added.
 }
 \description{
 The returned object retains the original comparison count and closure.
-Restricting the candidates changes the reference for excess risk.
+Restricting the candidates changes the best candidate against which
+excess risk is measured.
 Restricting the groups changes the target populations. Report any
 exploratory restriction and avoid reusing the data to train a new rule.
 }

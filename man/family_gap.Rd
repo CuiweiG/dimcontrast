@@ -2,7 +2,7 @@
 % Please edit documentation in R/direction.R
 \name{family_gap}
 \alias{family_gap}
-\title{Bound the advantage of a family of representations}
+\title{Bound the advantage of a family of candidates}
 \usage{
 family_gap(region, family, against = NULL, max_nodes = 1e+05)
 }
@@ -13,8 +13,9 @@ family_gap(region, family, against = NULL, max_nodes = 1e+05)
 \item{family, against}{Non-empty vectors of candidate names. By default
 the second family is the complement of the first.}
 
-\item{max_nodes}{Maximum search nodes per challenger. Exhaustion returns
-an outer bound with an attainable inner value.}
+\item{max_nodes}{Maximum search nodes per challenger. If the limit is
+reached, an outer bound is returned together with an attained inner
+value.}
 }
 \value{
 A list with
@@ -36,12 +37,14 @@ A list with
 }
 \description{
 Compare the lowest worst excess among candidates in two families.
-Negative values favour the first family. The comparison always uses
-every candidate in the region as the reference in each population.
+Negative values favour the first family. Excess risk in each population
+is always measured against the best of all candidates in the region,
+not only those in the two families.
 }
 \details{
-Use one common model within each family across the named
-  groups. The two families may share candidates. A positive lower bound
+The score of a family is the score of its best candidate, where
+  each candidate is one model used in every population. The two families
+  may share candidates. A positive lower bound
   excludes the first family. At a search limit the reported range can be
   conservative. The witnesses attain the inner limits, which need not be
   identified by the data.

@@ -58,7 +58,7 @@ jobs:
       matrix:
         include:
           - {os: ubuntu-latest, r: 'release'}
-          - {os: ubuntu-latest, r: 'devel', agent: 'release'}
+          - {os: ubuntu-latest, r: 'devel', http-user-agent: 'release'}
           - {os: ubuntu-latest, r: 'oldrel-1'}
           - {os: macos-latest, r: 'release'}
           - {os: windows-latest, r: 'release'}
@@ -93,7 +93,7 @@ jobs:
       - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
         with:
           r-version: ${{ matrix.r }}
-          http-user-agent: ${{ matrix.agent }}
+          http-user-agent: ${{ matrix.http-user-agent }}
           use-public-rspm: true
       - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
         with:
@@ -127,19 +127,19 @@ jobs:
           TRACK: ${{ matrix.r }}
         run: |
           set -euo pipefail
-          mkdir evidence
-          cp incoming/SHA256SUMS evidence/
-          Rscript --vanilla dev/ci-session.R | tee evidence/session.txt
+          mkdir logs
+          cp incoming/SHA256SUMS logs/
+          Rscript --vanilla dev/ci-session.R | tee logs/session.txt
           R CMD check --as-cran --run-donttest incoming/dimcontrast_*.tar.gz
           Rscript --vanilla dev/ci-verify.R dimcontrast.Rcheck
-          Rscript --vanilla dev/medical.R dimcontrast.Rcheck | tee evidence/medical.txt
+          Rscript --vanilla dev/medical.R dimcontrast.Rcheck | tee logs/medical.txt
       - name: Retain check logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: check-${{ matrix.os }}-${{ matrix.r }}
           path: |
-            evidence/
+            logs/
             dimcontrast.Rcheck/00check.log
             dimcontrast.Rcheck/00install.out
             dimcontrast.Rcheck/tests/testthat.Rout*

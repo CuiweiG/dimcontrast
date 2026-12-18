@@ -6,17 +6,20 @@
 #'
 #' @param models Distinct model names, including the reduced and reference
 #'   rules and at least one expanded rule.
-#' @param contrasts Data frame with columns from, to, lower, upper. Bounds
-#'   apply to loss(to) minus loss(from). Losses are in the unit interval.
+#' @param contrasts Data frame with columns \code{from}, \code{to},
+#'   \code{lower} and \code{upper}. Bounds apply to loss(to) minus
+#'   loss(from). Losses are in the unit interval.
 #' @param margin Non-negative tolerance from the best loss.
 #' @param reduced,reference Names of the single reduced and reference rules.
-#' @param pad Non-negative outward numerical allowance on each edge. Use zero
-#'   for exact binary fractions in small examples. With a positive allowance
-#'   boundary ties may give more than one direction.
-#' @details Choose the reduced rule if within the margin of the best,
-#'   otherwise the reference if within it, otherwise expand. The algorithm
-#'   intersects all reported differences by shortest paths. Given simultaneous
-#'   intervals it returns a confidence set, conditional on their assumptions.
+#' @param pad Non-negative outward padding of each edge, to absorb rounding.
+#'   Use zero for exact binary fractions in small examples. With positive
+#'   padding, boundary ties may give more than one direction.
+#' @details The reduced rule is chosen if its loss is within the margin of
+#'   the smallest loss, otherwise the reference if its loss is, otherwise an
+#'   expansion. The bounds are combined by a shortest-path closure, which
+#'   tightens each bound using the others. If the intervals are
+#'   simultaneous, the result is a confidence set, valid under their
+#'   assumptions.
 #'   Feasibility concerns the difference constraints alone. Missing pairs are
 #'   allowed. An inconsistent input is rejected. The result agrees with the
 #'   ranges of \code{\link{width_frontier}} at every margin.
@@ -25,7 +28,7 @@
 #'   rule of \code{\link{width_decision}} is stricter about retention.
 #' @return A list with \code{possible}, the compatible direction codes (R
 #'   reduce, B retain, E expand), and \code{upper}, the matrix of upper
-#'   bounds on loss(column) minus loss(row) after closure. Note that
+#'   bounds on loss(column) minus loss(row) after closure.
 #'   \code{\link{risk_region}} stores its matrices the other way round.
 #' @seealso \code{\link{width_frontier}} for all tolerances at once and
 #'   \code{\link{compare_widths}} to compute the contrasts from scores.
@@ -126,14 +129,19 @@ frontier_ranges <- function(h, reduced, reference) {
 #' on a task is unknown but lies in a given set. Bound the weighted
 #' difference in the proportion of wrong choices between the policies.
 #'
-#' @param possible Non-empty list, one vector of feasible codes per task.
-#' @param proposed,comparator One decision per task. Use R, B or E. Apply
-#'   the declared fallback to deferred decisions first.
+#' @param possible Non-empty list with one vector of compatible direction
+#'   codes per task.
+#' @param proposed,comparator One decision per task, coded R, B or E. If a
+#'   policy withholds a decision on a task, substitute its prespecified
+#'   fallback direction first.
 #' @param weights Non-negative relative task weights with positive sum.
 #' @details Both choices face the same unknown target on each task.
 #'   The bounds are attained on the Cartesian product of the supplied sets.
 #'   Correlations across tasks do not invalidate simultaneous input coverage,
-#'   and the bounds describe these tasks only.
+#'   and the bounds describe these tasks only. Names are optional. Where two
+#'   or more of \code{possible}, \code{proposed}, \code{comparator} and
+#'   \code{weights} carry names, the names must agree, so that every input
+#'   lists the tasks in the same order.
 #' @return A list with \code{lower} and \code{upper}, the limits of the
 #'   weighted proportion of wrong choices under the proposed policy less
 #'   that under the comparator, and \code{tasks}, a data frame with the
@@ -156,6 +164,14 @@ paired_width_error <- function(possible, proposed, comparator,
   if (!is.numeric(weights) || !is.null(dim(weights)) || length(weights) != n ||
       !is.finite(sum(weights)) || any(weights < 0) || sum(weights) <= 0) {
     stop("weights must be non-negative, one per task, with a positive sum.",
+         call. = FALSE)
+  }
+  tags <- Filter(Negate(is.null), list(names(possible), names(proposed),
+                                       names(comparator), names(weights)))
+  if (length(tags) > 1L &&
+      !all(vapply(tags, identical, logical(1), tags[[1L]]))) {
+    stop("Task names differ between possible, proposed, comparator and ",
+         "weights. List the tasks in the same order, or drop the names.",
          call. = FALSE)
   }
   z <- vapply(seq_len(n), function(i) {

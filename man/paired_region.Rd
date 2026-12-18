@@ -2,7 +2,7 @@
 % Please edit documentation in R/uncertainty.R
 \name{paired_region}
 \alias{paired_region}
-\title{Simultaneous comparison of frozen predictions}
+\title{Compare frozen predictions simultaneously across populations}
 \usage{
 paired_region(
   loss,
@@ -22,18 +22,22 @@ one entry per row, or a named logical membership matrix with a column
 per population. With no labels a single population is used. These are
 populations to be compared, each with its own share of \code{alpha}.
 They are not clusters of dependent records. Average the losses within
-each independent unit before calling the function.}
+each independent unit before calling the function. With equal weights
+the target is then the mean over units. To target the mean over
+records, as \code{\link{compare_widths}} does with \code{cluster}, pass
+the number of records in each unit as \code{weights}.}
 
 \item{weights}{Optional non-negative vector of weights or matrix matching
 the group columns. Normalised within each population.}
 
-\item{alpha}{Family error bound strictly between 0 and 1.}
+\item{alpha}{Family error probability in (0, 1).}
 
 \item{method}{\code{"betting"} for the fixed-sample betting limits, or
 \code{"hoeffding"} for a weighted Hoeffding bound. Choose before
-inspecting validation outcomes.}
+inspecting the evaluation outcomes.}
 
-\item{allowance}{Non-negative allowance, in loss units, for each group.
+\item{allowance}{Non-negative allowance, in loss units, for each
+population.
 Use a single value or a named vector. The score subtracts this amount
 from each local excess before taking the maximum.}
 }
@@ -46,8 +50,8 @@ An object of class \code{risk_region} with the elements
     \item{n}{Number of units with positive weight in each population.}
     \item{n_eff}{Effective sample size, the reciprocal of the sum of
       squared normalised weights.}
-    \item{alpha, comparisons, method}{Family error bound, number of
-      one-sided comparisons sharing it, and the method used.}
+    \item{alpha, comparisons, method}{Family error probability, number
+      of one-sided comparisons sharing it and the method used.}
   }
   Entry (i, j) of \code{d[[g]]} is a simultaneous upper limit for the
   mean loss of candidate i less that of candidate j in population g.
@@ -57,15 +61,16 @@ Supply paired losses computed on data independent of training and tuning.
 Each row represents an independent unit within every population to which
 it belongs. Weights and memberships must be fixed by design, or valid
 conditional on prespecified strata with independent draws within them.
-The guarantee concerns average conditional risk on this evaluation design.
+The limits concern the weighted mean of the units' expected losses,
+conditional on the evaluation design.
 }
 \details{
 Row order must agree across all inputs. Within each
-  population the primary method inverts a fixed mixture of one-sided
+  population the betting method inverts a fixed mixture of one-sided
   product tests of weighted paired differences. It applies at a fixed
   evaluation design. Simultaneous validity uses a union bound over
-  all ordered pairs and groups. Repeated assessments of the same
-  independent unit are not independent validation rows.
+  all ordered pairs and populations. Repeated assessments of the same
+  independent unit are not independent evaluation rows.
 }
 \examples{
 x <- cbind(raw = rep(.3, 200), wide = rep(.15, 200))

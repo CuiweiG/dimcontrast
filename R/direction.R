@@ -5,6 +5,21 @@ valid_ids <- function(x, n) {
     all(nzchar(trimws(x))) && !anyDuplicated(x)
 }
 
+# Inputs that describe the same records carry no identifiers, or the same
+# unique ones in the same order.
+check_ids <- function(x, what, fix) {
+  ids <- lapply(x, function(v) if (is.null(dim(v))) names(v) else rownames(v))
+  first <- ids[[1L]]
+  if (!all(vapply(ids, identical, logical(1), first))) {
+    stop("Row identifiers differ between ", what, ". ", fix, call. = FALSE)
+  }
+  if (!is.null(first) && !valid_ids(first, length(first))) {
+    stop("Row identifiers on ", what, " must be unique, non-missing and ",
+         "non-blank. ", fix, call. = FALSE)
+  }
+  invisible(first)
+}
+
 select_ids <- function(x, universe, what) {
   if (!length(x) || !valid_ids(x, length(x)) || !all(x %in% universe)) {
     stop(what, " must contain distinct, known candidate names.", call. = FALSE)
@@ -15,15 +30,27 @@ select_ids <- function(x, universe, what) {
 scalar_check <- function(x, name, lower = 0, upper = Inf, int = FALSE) {
   if (!is.numeric(x) || length(x) != 1L || !is.finite(x) ||
       x < lower || x > upper || (int && x != floor(x))) {
-    what <- if (int) "a single whole number" else "a single number"
-    range <- if (is.finite(upper)) {
-      paste0(" between ", format(lower), " and ", format(upper))
+    what <- if (int) "whole number" else "number"
+    rule <- if (is.finite(upper)) {
+      paste("a single", what, "between", format(lower), "and", format(upper))
+    } else if (lower == 0) {
+      paste("a single non-negative", what)
     } else {
-      paste0(" of at least ", format(lower))
+      paste("a single", what, "of at least", format(lower))
     }
-    stop(name, " must be ", what, range, ".", call. = FALSE)
+    stop(name, " must be ", rule, ".", call. = FALSE)
   }
   as.numeric(x)
+}
+
+# The family error probability lies strictly between 0 and 1.
+alpha_check <- function(alpha) {
+  if (!is.numeric(alpha) || length(alpha) != 1L || !is.finite(alpha) ||
+      alpha <= 0 || alpha >= 1) {
+    stop("alpha must be a single number strictly between 0 and 1.",
+         call. = FALSE)
+  }
+  as.numeric(alpha)
 }
 
 # A tolerance covers floating-point arithmetic only. Tested directions use
@@ -53,8 +80,11 @@ close_dist <- function(x) {
 #' bound on risk i less risk j. The diagonal is set to zero after checking
 #' feasibility. The function closes all differences by shortest paths.
 #' @param upper A named list of finite numeric matrices on the loss scale
-#'   from zero to one. Give identical candidate row and column names.
-#' @param allowance Non-negative allowance, in loss units, for each group.
+#'   from zero to one, one per population, or a single matrix, which is
+#'   treated as one population called \code{"overall"}. Give identical candidate
+#'   row and column names.
+#' @param allowance Non-negative allowance, in loss units, for each
+#'   population.
 #'   Use a single value or a named vector. The score subtracts this amount
 #'   from each local excess before taking the maximum.
 #' @return An object of class \code{risk_region}, a list with
@@ -70,12 +100,12 @@ close_dist <- function(x) {
 #'       populations, after subtracting the allowances.}
 #'     \item{models, groups}{Candidate and population names.}
 #'   }
-#' @details Each matrix represents inequalities between risks. Intersect
-#'   the supplied bounds with a maximum difference of one and close paths
-#'   before subsetting. A negative cycle indicates conflicting inequalities.
+#' @details Each matrix represents inequalities between risks. The
+#'   supplied bounds are capped at one and closed by shortest paths; a
+#'   negative cycle indicates conflicting inequalities.
 #'   Simultaneous coverage of supplied limits is the caller's responsibility.
-#'   Note that \code{\link{width_set}} stores its closed matrix the other
-#'   way round, with entry (i, j) bounding loss j less loss i.
+#'   \code{\link{width_set}} stores its closed matrix the other way round,
+#'   with entry (i, j) bounding loss j less loss i.
 #' @seealso \code{\link{paired_region}} to build a region from losses.
 #' @examples
 #' a <- c(narrow = .14, current = .18, wide = .22)
@@ -98,8 +128,8 @@ risk_region <- function(upper, allowance = 0) {
       identical(a, rownames(x)) && identical(a, colnames(x))
   }
   if (!all(vapply(upper, ok, logical(1)))) {
-    stop("Check finite entries and matching row and column names.",
-         call. = FALSE)
+    stop("Every matrix must be finite, with matching candidate names, in ",
+         "the same order, on its rows and columns.", call. = FALSE)
   }
   if (!is.numeric(allowance) || !is.null(dim(allowance)) ||
       any(!is.finite(allowance)) || any(allowance < 0 | allowance > 1)) {
@@ -293,17 +323,19 @@ upper_gap <- function(region, rows, others, max_nodes) {
        exact = val >= limit - 1e-12, witness = w, nodes = visited)
 }
 
-#' Bound the advantage of a family of representations
+#' Bound the advantage of a family of candidates
 #'
 #' Compare the lowest worst excess among candidates in two families.
-#' Negative values favour the first family. The comparison always uses
-#' every candidate in the region as the reference in each population.
+#' Negative values favour the first family. Excess risk in each population
+#' is always measured against the best of all candidates in the region,
+#' not only those in the two families.
 #' @param region An object of class \code{risk_region} from
 #'   \code{\link{risk_region}} or \code{\link{paired_region}}.
 #' @param family,against Non-empty vectors of candidate names. By default
 #'   the second family is the complement of the first.
-#' @param max_nodes Maximum search nodes per challenger. Exhaustion returns
-#'   an outer bound with an attainable inner value.
+#' @param max_nodes Maximum search nodes per challenger. If the limit is
+#'   reached, an outer bound is returned together with an attained inner
+#'   value.
 #' @return A list with
 #'   \describe{
 #'     \item{lower, upper}{Limits for the best score in \code{family} less
@@ -320,8 +352,9 @@ upper_gap <- function(region, rows, others, max_nodes) {
 #'     \item{nodes}{Named vector with the number of search nodes visited
 #'       for each endpoint.}
 #'   }
-#' @details Use one common model within each family across the named
-#'   groups. The two families may share candidates. A positive lower bound
+#' @details The score of a family is the score of its best candidate, where
+#'   each candidate is one model used in every population. The two families
+#'   may share candidates. A positive lower bound
 #'   excludes the first family. At a search limit the reported range can be
 #'   conservative. The witnesses attain the inner limits, which need not be
 #'   identified by the data.

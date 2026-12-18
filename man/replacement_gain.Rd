@@ -2,7 +2,7 @@
 % Please edit documentation in R/replacement.R
 \name{replacement_gain}
 \alias{replacement_gain}
-\title{Test an additional relation against a continuum of substitutes}
+\title{Test an added block against a continuum of substitutes}
 \usage{
 replacement_gain(
   y,
@@ -18,12 +18,14 @@ replacement_gain(
 )
 }
 \arguments{
-\item{y}{Numeric binary outcomes in independent evaluation units.}
+\item{y}{Numeric zero-one outcomes in independent evaluation units,
+with at least two records in each class.}
 
 \item{candidate, left, right}{Fixed predicted scores in [0, 1].}
 
 \item{weights}{Prespecified mixture weights including zero and one.
-Each weight is an anchor at which a gain interval is computed.}
+Each weight is an anchor at which a gain interval is computed. Use at
+most 41 weights, at least 0.0001 apart.}
 
 \item{positive_weight}{Fixed evaluation weight of the positive class.}
 
@@ -56,17 +58,21 @@ A list with
   }
 }
 \description{
-A candidate can beat two rival rules separately and still lose to a
-mixture of them. Estimate the gain of the candidate over the best fixed
-mixture on held-out records and attach simultaneous limits.
+A candidate can have a lower loss than each of two rival rules and still
+a higher loss than a mixture of them. This function estimates the gain of
+the candidate over the best fixed mixture on held-out records, with
+simultaneous limits.
 }
 \details{
 Fit and select all rules on independent training data.
-  The same rows must be used for every prediction. The intervals
-  condition on class counts. The default includes the disagreement
-  and five anchor contrasts in one Bonferroni family. Interpolation is
-  exact for squared loss on mixtures of scores, not mixtures of logits.
-  The normal method warns once if any of its intervals has zero width.
+  The same rows must be used for every prediction. The limits are
+  conditional on the observed class labels. The default includes the
+  disagreement and five anchor contrasts in one Bonferroni family.
+  Interpolation is exact for squared loss on mixtures of scores, not on
+  mixtures of logits. The normal method warns once if any of its
+  intervals has essentially zero length. If any of \code{y},
+  \code{candidate}, \code{left} and \code{right} carries names, all four
+  must carry the same unique names in the same order.
 }
 \examples{
 y <- rep(c(0, 1), 5)

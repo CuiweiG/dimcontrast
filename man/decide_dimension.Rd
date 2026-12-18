@@ -2,7 +2,7 @@
 % Please edit documentation in R/decision.R
 \name{decide_dimension}
 \alias{decide_dimension}
-\title{Assess the direction of a change in representation}
+\title{Choose a direction among families of candidates}
 \usage{
 decide_dimension(
   region,
@@ -24,7 +24,10 @@ such as expand, reduce and retain, assigned before evaluation.}
 
 \item{reference}{Name of the unchanged reference candidate.}
 
-\item{margin}{Required strict improvement in the family score.}
+\item{margin}{Required strict improvement in the family score. Unlike
+the tolerance of \code{\link{compare_widths}}, which favours the simpler
+rule, this is a margin of superiority that the favoured direction must
+clear.}
 
 \item{harm}{Maximum permitted loss increase over the reference within
 each population, as a number or named vector. The default is zero.}
@@ -33,17 +36,19 @@ each population, as a number or named vector. The default is zero.}
 The returned flag requires that all families be within this amount
 of the best. This check is distinct from strict superiority.}
 
-\item{max_nodes}{Maximum search nodes per challenger. Exhaustion returns
-an outer bound with an attainable inner value.}
+\item{max_nodes}{Maximum search nodes per challenger. If the limit is
+reached, an outer bound is returned together with an attained inner
+value.}
 }
 \value{
 An object of class \code{dimension_decision}, a list with
   \describe{
-    \item{status}{\code{"certified"} if a fixed candidate of the
-      superior direction also meets the harm limits,
-      \code{"direction_only"} if a direction is superior but no fixed
-      candidate qualifies, \code{"equivalent"} if all directions are
-      within \code{equivalence}, otherwise \code{"undecided"}.}
+    \item{status}{\code{"certified"} if one candidate of the superior
+      direction also clears the margin against every other direction and
+      meets the harm limits, \code{"direction_only"} if a direction is
+      superior but no fixed candidate qualifies, \code{"equivalent"} if
+      all directions are within \code{equivalence}, otherwise
+      \code{"undecided"}.}
     \item{direction}{The superior direction, or \code{NA}.}
     \item{action}{The certified candidate, or \code{NA}.}
     \item{reference}{Name of the reference candidate.}
@@ -67,17 +72,19 @@ An object of class \code{dimension_decision}, a list with
   }
 }
 \description{
-First compare the best worst-group excess risk within each direction
-with the best outside it. Then assess whether a fixed representative
+The function first compares the best score within each direction with
+the best score outside it, where the score of a candidate is its worst
+excess risk across populations. It then checks whether a fixed candidate
 of the favoured direction also beats every other direction and meets
-the stated limits relative to the reference in each group. The
-numerical guard of 1e-10 is conservative. Apart from the reference
-compared with itself, equality alone does not certify a fixed choice.
+the harm limits relative to the reference in every population. Each
+comparison must clear its threshold by more than 1e-10, so a limit that
+only reaches a threshold certifies nothing. The reference compared with
+itself is the one exception.
 }
 \details{
 The candidate table reports the largest possible difference
   against other families for each fixed model and its largest increase
-  over the harm limits. The reference compared to itself is known to
+  over the harm limits. The reference compared with itself is known to
   meet a zero tolerance. Among qualifying models the rule prefers the
   smallest upper score, then the smallest fixed upper gap, then input
   order. The resulting choice need not be unique or clinically validated.

@@ -46,9 +46,10 @@ A list with
   A variance change is child minus parent. A gain is old minus new loss.
 }
 \description{
-Each row describes one state of a refined partition. Its parent is
-the state observed before the refinement. Use counts from fixed,
-outcome-blind partitions on separate evaluation records.
+Each element of the count vectors describes one state of a refined
+partition. Its parent is the state observed before the refinement. Use
+counts from fixed, outcome-blind partitions on separate evaluation
+records.
 }
 \details{
 Conditional on class totals, observations within a class must
@@ -64,7 +65,7 @@ Conditional on class totals, observations within a class must
   optimal gain is the weighted mean of these non-negative gains.
   Point estimates use the empirical law. They may overstate the
   population gain. No fitted model is evaluated by this calculation.
-  Include all prespecified cells, even those with zero observations.
+  Include all prespecified states, even those with zero observations.
   A missing empirical conditional probability is returned as NA.
   The overall gain limits sum bounds on pair contributions within each
   parent. Computation is quadratic in the largest family of children.

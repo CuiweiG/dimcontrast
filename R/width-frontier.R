@@ -1,4 +1,4 @@
-#' Find the complete tolerance range for each feature width
+#' Find the tolerance range for each direction
 #'
 #' For each direction, find the tolerances at which it stays compatible
 #' with a set of simultaneous loss contrasts. The result also bounds the
@@ -6,8 +6,8 @@
 #'
 #' @inheritParams width_set
 #' @details Let H[i,j] bound loss(j) minus loss(i) after shortest-path
-#'   closure. For R, B and the set of expansions, preference goes to the
-#'   simplest action within the specified tolerance of the best score.
+#'   closure. The rule chooses R if its loss is within the tolerance of the
+#'   smallest loss, otherwise B if its loss is, and otherwise an expansion.
 #'   Each row of H can be attained simultaneously by translating that row
 #'   into the unit interval. This gives exact bounds for the two switching
 #'   thresholds over the difference constraints in real arithmetic.
@@ -44,23 +44,26 @@ width_frontier <- function(models, contrasts, reduced = "R", reference = "B",
     list(upper = h, reduced = reduced, reference = reference))
 }
 
-#' Assess one unchanged expansion across evaluation sites
+#' Assess a single fixed expansion across evaluation sites
 #'
 #' Ask whether a single fitted expansion improves on both simpler rules by
 #' more than a margin at every site, and contrast this with letting each
 #' site keep its own best expansion.
 #'
-#' @param frontiers A named list of results from \code{width_frontier},
-#'   with one element per site. Names must denote the same fitted models,
-#'   outcomes, losses and class weights throughout. Use jointly valid input
-#'   intervals that account for all sites and contrasts.
-#' @param margin Non-negative gain required over both simpler scores.
-#' @details For each expansion take its smallest gain across both simpler
-#'   rules and all sites. Then maximise this worst gain across expansions.
-#'   In contrast, the site-specific rule can use a different expansion at
-#'   each site. The limits are simultaneous outer bounds. An inconclusive
-#'   result does not establish equivalence. Names alone cannot verify that
-#'   identical models were applied at different sites.
+#' @param frontiers A named list of results from
+#'   \code{\link{width_frontier}}, with one element per site. Each model
+#'   name must denote the same fitted model at every site, and the outcome
+#'   definition, loss and class weights must be the same throughout. Use
+#'   jointly valid input intervals that account for all sites and contrasts.
+#' @param margin Non-negative gain required over both simpler rules.
+#' @details The common threshold is the largest, over expansions, of the
+#'   smallest gain of that expansion over both simpler rules at all sites,
+#'   or zero if this is negative. The adaptive threshold allows a different
+#'   expansion at each site. The limits are simultaneous outer bounds. An
+#'   inconclusive result does not establish equivalence. Names alone cannot
+#'   verify that identical models were applied at different sites. With a
+#'   single site the two thresholds are the same quantity, and both rows
+#'   report the tighter of the two sets of limits.
 #' @return A list with
 #'   \describe{
 #'     \item{fixed}{Data frame with limits, for each expansion, on its
@@ -116,7 +119,13 @@ common_expansion <- function(frontiers, margin = 0.01) {
     c(max(0, fixed[[key]]),
       min(vapply(frontiers, function(x) x$thresholds[[key]][1L], numeric(1))))
   }
+  lower <- threshold("lower")
+  upper <- threshold("upper")
+  if (length(frontiers) == 1L) {
+    lower[] <- max(lower)
+    upper[] <- min(upper)
+  }
   list(fixed = fixed, supported = ids[fixed$lower > margin],
        thresholds = data.frame(rule = c("common", "adaptive"),
-                               lower = threshold("lower"), upper = threshold("upper")))
+                               lower = lower, upper = upper))
 }

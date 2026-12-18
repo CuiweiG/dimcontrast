@@ -1,8 +1,8 @@
 ---
-title: "Can a mixture replace a new feature block?"
+title: "Can a mixture replace an added feature block?"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Can a mixture replace a new feature block?}
+  %\VignetteIndexEntry{Can a mixture replace an added feature block?}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -11,47 +11,53 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-A predictor can beat two alternatives separately yet lose to a simple
-average of them. This example illustrates the algebra. It is not clinical
-data.
+A predictor can have a lower loss than each of two alternatives yet a
+higher loss than their average. The example below illustrates the
+algebra; its data are artificial.
 
 ```{r}
 library(dimcontrast)
 y <- rep(0:1, 5)
-a <- rep(0.5, length(y))
-fit <- replacement_gain(y, a, a * 0, a * 2)
+candidate <- rep(0.4, 10)
+fit <- replacement_gain(y, candidate, left = rep(0, 10), right = rep(1, 10))
 unlist(fit[c("endpoint", "gain", "weight")])
 ```
 
-Positive gain favours the expanded candidate. The endpoints have larger
-loss by 0.25. Equal mixing recovers the candidate exactly. The function
-computes the entire segment minimum analytically. The interval concerns
-the gain over the best fixed mixture. It does not consider patient-specific
-switching, other learners or arbitrary mixtures of many models.
+A positive gain favours the expanded candidate. Each endpoint has a loss
+0.24 above that of the candidate, yet the equal mixture of the two has a
+loss 0.01 below it. The function computes the minimum over the whole
+segment analytically. The interval concerns the gain over the best fixed
+mixture; it does not consider patient-specific switching, other learners
+or arbitrary mixtures of many models.
 
-Use an evaluation sample independent of all training decisions. An
+The evaluation sample must be independent of all training decisions. An
 anchor is one of the prespecified mixing weights at which a gain interval
-is computed. Choose the anchors, class weights and family before seeing
-the evaluation scores.
-Use the same anchors on every segment, with `paths` equal to the total
-number of segments across sites. Use `extra` for other simultaneous
-two-sided intervals. For an additional comparison use the same total
-family size in `prediction_gain()`.
+is computed, and the anchors, the positive-class weight and the size of
+the family must be chosen before the evaluation outcomes are seen. Every
+segment uses the same anchors, with `paths` equal to the total number of
+segments across sites, and `extra` counts any other simultaneous
+two-sided intervals. An additional comparison with `prediction_gain()`
+should use the same total family size.
 
 ```{r}
 fit$bounds[c("lower", "upper", "feasible")]
-gain_geometry(0.25, 0.25, 1)
+gain_geometry(0.24, 0.24, 1)
 ```
 
-For fixed endpoint gains $l$ and $r$ and disagreement $q$, the gain over
-the mixture at weight $t$ is $(1-t)l + tr - t(1-t)q$. Every anchor gives a
-pair
-of linear constraints on these three moments. The lower bound is the
-smallest vertex minimum. The upper bound minimises the upper envelope
-of all vertex curves. Its witness may combine two vertices. The software
-checks this witness independently. Feasibility refers to an unrestricted
-binary-outcome law on this segment. A failed feasibility check means the
-reported witness cannot arise under squared loss, so sharpness for the
-linear constraints need not imply sharpness for measurable predictors.
-A simultaneous guarantee can still hold. When a routine reports an empty
-region or numerical failure, withhold a direction.
+With ten records the limits are uninformative; the example shows the
+algebra only. For fixed endpoint gains $l$ and $r$ and
+disagreement $q$, the gain over the mixture at weight $t$ is
+$(1-t)l + tr - t(1-t)q$. Here $l = r = 0.24$ and $q = 1$, so the gain at
+$t = 1/2$ is $0.24 - 0.25 = -0.01$. `gain_geometry()` confirms that these
+three moments can occur together only if the loss of the candidate is
+0.26, as it is here.
+
+Each anchor gives a pair of linear constraints on the three moments. The
+lower bound is the smallest of the minima of the vertex curves, and the
+upper bound minimises the upper envelope of all vertex curves. The witness
+for the upper bound may combine two vertices; it is then checked with
+`gain_geometry()`. Feasibility refers to an unrestricted law for a binary
+outcome on this segment. If the check fails, the witness cannot arise
+under squared loss: the bounds remain valid but may not be sharp for
+actual predictors. If a function reports an empty region or a numerical
+failure, withhold the decision.

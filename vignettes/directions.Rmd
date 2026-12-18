@@ -16,27 +16,33 @@ library(dimcontrast)
 
 ## Specify the question before fitting
 
-Suppose that one rule must be used at two hospitals. We have two reductions,
-one unchanged linear score and two expansions. Each model has already been
-trained and tuned outside the evaluation sample. We evaluate the same model
-in both places. Choosing a different rule in each hospital would answer a
+Suppose that one rule must be used in two populations, such as the
+patients of two hospitals. We have two reductions, the current linear score
+and two expansions. Each model has already been trained and tuned outside
+the evaluation sample, and the same model is evaluated in both
+populations. Choosing a different rule for each population would answer a
 different question.
 
-Let $r_{ga}$ be the mean loss of candidate $a$ in group $g$. We use
+Let $r_{ga}$ be the mean loss of candidate $a$ in population $g$. We score
+candidate $a$ by its worst excess loss across populations and a family $C$
+by its best member:
 
 $$H_a = \max_g (r_{ga}-\min_j r_{gj}-\tau_g),\qquad
 V_C = \min_{a\in C} H_a.$$
 
-The default allowance $\tau_g=0$ gives equal protection in units of excess
-risk. A positive allowance relaxes that protection. For each direction we
-report $V_C-V_{C^c}$. A negative gap favours $C$. Absolute risk, calibration
-and harm to a particular group require separate inspection.
+The default allowance $\tau_g=0$ gives every population the same
+protection in units of excess loss; a positive allowance relaxes that
+protection. For each direction we report $V_C-V_{C^c}$, where $C^c$
+contains the remaining candidates. A negative gap favours $C$. Absolute
+risk, calibration and harm to a particular population require separate
+inspection.
 
 ## A paired evaluation
 
 These are simulated probabilities for a binary endpoint. The interaction
-is strong and agreed across both populations. The fitted scores are fixed.
-Changing the target law by site is a useful way to test this example.
+is strong and takes the same form in both populations, and the fitted
+scores are fixed. The example can be repeated with an outcome model that
+differs between the populations.
 
 ```{r evaluation}
 set.seed(421251)
@@ -62,18 +68,20 @@ decision
 stopifnot(decision$action == "pair")
 ```
 
-This is a fixed-sample guarantee. Within any named group, rows represent
-independent units. A unit may be present in more than one prespecified
-group. The weights for a group sum to one after normalisation. They must
-be fixed by design or justified conditionally on independent strata.
-A stratified study that reweights observed cases and controls targets
-that reference mixture. It cannot establish calibration to a different
+The limits of `paired_region()` hold at the given sample size. Within
+each named population the rows are independent units, and a unit may
+belong to more than one prespecified population. The weights within a
+population are normalised to sum to one; they must be fixed by design or
+justified by conditioning on independent strata. A stratified study that
+reweights observed cases and controls targets the corresponding mixture of
+the two classes and cannot establish calibration at a different
 prevalence.
 
-The mixture method uses the entire vector of paired differences.
-The Hoeffding option uses its weighted mean and a range bound. Choose
-a method before examining the outcomes. Neither approach licenses
-a search over additional fitted models on a reused test set.
+The betting method uses the entire vector of paired differences, whereas
+the Hoeffding method uses only their weighted mean and a bound on their
+range. The method should be chosen before the outcomes are examined.
+Neither method licenses a search over further fitted models on reused
+evaluation data.
 
 ## Read more than the direction
 
@@ -85,25 +93,28 @@ gap[c("lower", "upper", "exact", "attained", "nodes")]
 round(gap$witness$upper, 3)
 ```
 
-The witness is an admissible risk table. It illustrates how much the data
-and stated inequalities allow. It is not a fitted prediction table.
-Only a strictly better family clears the superiority margin. To name an
-action we also require one particular member to clear that margin against
-the other families and meet every group harm limit relative to the
-reference. The finite calculation uses a conservative numerical guard.
+The witness is a table of risks compatible with the data and the stated
+inequalities. It shows how far the region extends and is not a table of
+fitted predictions. Only a strictly better family clears the superiority
+margin. To name a candidate, we also require one particular member to
+clear that margin against the other families and to meet every harm limit
+relative to the reference. Each comparison must clear its threshold by
+more than a small numerical guard, so a limit that merely touches a
+threshold certifies nothing.
 
-| Result | Interpretation |
+| Status | Interpretation |
 |:--|:--|
-| certified | A named member passes both additional checks. |
-| direction_only | The family is favoured but no member passes all checks. |
+| certified | A named member passes both checks. |
+| direction_only | The direction is favoured, but no member passes both checks. |
 | equivalent | All family scores are within the declared tolerance of the best and there is no strict decision. |
 | undecided | The comparison cannot settle the question under the chosen criteria. |
 
-Strict superiority and approximate equivalence can coexist at different
-margins. Inspect the separate flag. A chosen direction of retention and
-an undecided comparison are substantively different.
+Strict superiority and approximate equivalence can hold together at
+different margins, so inspect the `equivalent` flag as well as `status`.
+A decision to retain the reference and an undecided comparison mean quite
+different things.
 
-## A direction can be certain while its representative is unknown
+## A direction can be supported while its best member is not identified
 
 ```{r quantifiers}
 ids <- c("u1", "u2", "k", "d")
@@ -117,11 +128,12 @@ obj$candidates
 stopifnot(obj$status == "direction_only", is.na(obj$action))
 ```
 
-The first expanded score beats the unchanged score. The second expanded
-score beats the reduction. Whichever rival is better, some expansion
-outperforms it. The identities of the best expansion and rival remain
-uncertain. Reporting either fixed expansion as the winner would overstate
-the evidence.
+The first expansion has a lower loss than the reference `k`, and the
+second has a lower loss than the reduction `d`. Whichever of `k` and `d`
+is better, some expansion improves on it, so the expansion direction is
+supported. Which expansion is best, and against which rival, remains
+uncertain, and reporting either expansion as the best would overstate the
+evidence.
 
 ## Changing the menu
 
@@ -131,16 +143,19 @@ stopifnot(small$comparisons == r$comparisons)
 decide_dimension(small, dir[small$models], "raw")
 ```
 
-The original simultaneous protection is retained. The within-site optimum
-changes when candidates are removed. Report all such sensitivity checks.
-Adding repeated columns, replacing the learner or changing a penalty scale
-may change apparent performance without adding task information.
+The simultaneous coverage of the full region is retained, but the best
+candidate within each population can change when candidates are removed,
+so every such sensitivity check should be reported. Other changes to the
+menu need the same care: duplicated columns, a different learner or a
+rescaled penalty can shift apparent performance without adding
+information about the task.
 
 ## Computational limits
 
-For $K$ actions and $G$ populations the region stores $G$ square matrices.
-Closure takes order $GK^3$ operations. In the worst case the exact family
-comparison requires searching a product of sets of local references.
-When the search limit intervenes, use the outer endpoints for decisions.
-The extreme tables remain available for the inner values. For large menus,
-prespecify a small, scientifically meaningful family of representatives.
+For $K$ candidates and $G$ populations the region stores $G$ square
+matrices, and the closure takes of the order of $GK^3$ operations. In the
+worst case the exact family comparison must search a product of sets of
+local references. When the search limit is reached, base decisions on the
+outer endpoints; the witness tables still attain the inner values. For
+large menus, prespecify a small family of representatives chosen on
+scientific grounds.

@@ -1,8 +1,9 @@
 #' Compare uncertainty and optimal squared loss on nested partitions
 #'
-#' Each row describes one state of a refined partition. Its parent is
-#' the state observed before the refinement. Use counts from fixed,
-#' outcome-blind partitions on separate evaluation records.
+#' Each element of the count vectors describes one state of a refined
+#' partition. Its parent is the state observed before the refinement. Use
+#' counts from fixed, outcome-blind partitions on separate evaluation
+#' records.
 #'
 #' @param negative,positive Numeric vectors of non-negative integer counts
 #'   in each refined state. Each class must have a positive total.
@@ -25,7 +26,7 @@
 #'   optimal gain is the weighted mean of these non-negative gains.
 #'   Point estimates use the empirical law. They may overstate the
 #'   population gain. No fitted model is evaluated by this calculation.
-#'   Include all prespecified cells, even those with zero observations.
+#'   Include all prespecified states, even those with zero observations.
 #'   A missing empirical conditional probability is returned as NA.
 #'   The overall gain limits sum bounds on pair contributions within each
 #'   parent. Computation is quadratic in the largest family of children.
@@ -77,8 +78,8 @@ refinement_risk <- function(negative, positive, parent,
   }
   if (!scalar(positive_weight) || positive_weight <= 0 || positive_weight >= 1 ||
       !scalar(alpha) || alpha <= 0 || alpha >= 1) {
-    stop("positive_weight and alpha must be strictly between zero and one.",
-         call. = FALSE)
+    stop("positive_weight and alpha must each be a single number strictly ",
+         "between 0 and 1.", call. = FALSE)
   }
   if (!scalar(panels) || panels < 1 || panels != floor(panels)) {
     stop("panels must be a positive integer.", call. = FALSE)
