@@ -1,0 +1,146 @@
+---
+title: "Choosing a direction across populations"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{Choosing a direction across populations}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height = 3.8)
+library(dimcontrast)
+```
+
+## Specify the question before fitting
+
+Suppose that one rule must be used at two hospitals. We have two reductions,
+one unchanged linear score and two expansions. Each model has already been
+trained and tuned outside the evaluation sample. We evaluate the same model
+in both places. Choosing a different rule in each hospital would answer a
+different question.
+
+Let $r_{ga}$ be the mean loss of candidate $a$ in group $g$. We use
+
+$$H_a = \max_g (r_{ga}-\min_j r_{gj}-\tau_g),\qquad
+V_C = \min_{a\in C} H_a.$$
+
+The default allowance $\tau_g=0$ gives equal protection in units of excess
+risk. A positive allowance relaxes that protection. For each direction we
+report $V_C-V_{C^c}$. A negative gap favours $C$. Absolute risk, calibration
+and harm to a particular group require separate inspection.
+
+## A paired evaluation
+
+These are simulated probabilities for a binary endpoint. The interaction
+is strong and agreed across both populations. The fitted scores are fixed.
+Changing the target law by site is a useful way to test this example.
+
+```{r evaluation}
+set.seed(421251)
+n <- 2000
+group <- rep(c("north", "south"), each = n)
+s <- matrix(sample(c(-1, 1), 6 * n, replace = TRUE), ncol = 3)
+x <- s[, 1]
+z <- s[, 2]
+v <- s[, 3]
+p <- .5 + .38 * x * z
+y <- rbinom(2 * n, 1, p)
+pred <- cbind(single = .5 + .15 * x,
+              mean3 = .5 + .07 * (x + z + v),
+              raw = .5 + .1 * (x + z),
+              pair = p, triple = .5 + .35 * x * z * v)
+dir <- c(single = "reduce", mean3 = "reduce", raw = "retain",
+         pair = "expand", triple = "expand")
+r <- paired_region((pred - y)^2, group)
+round(r$estimate, 3)
+decision <- decide_dimension(r, dir, reference = "raw",
+                             margin = .01, equivalence = .01)
+decision
+stopifnot(decision$action == "pair")
+```
+
+This is a fixed-sample guarantee. Within any named group, rows represent
+independent units. A unit may be present in more than one prespecified
+group. The weights for a group sum to one after normalisation. They must
+be fixed by design or justified conditionally on independent strata.
+A stratified study that reweights observed cases and controls targets
+that reference mixture. It cannot establish calibration to a different
+prevalence.
+
+The mixture method uses the entire vector of paired differences.
+The Hoeffding option uses its weighted mean and a range bound. Choose
+a method before examining the outcomes. Neither approach licenses
+a search over additional fitted models on a reused test set.
+
+## Read more than the direction
+
+```{r certificates}
+decision$candidates
+round(decision$harm_bounds, 3)
+gap <- family_gap(r, c("pair", "triple"))
+gap[c("lower", "upper", "exact", "attained", "nodes")]
+round(gap$witness$upper, 3)
+```
+
+The witness is an admissible risk table. It illustrates how much the data
+and stated inequalities allow. It is not a fitted prediction table.
+Only a strictly better family clears the superiority margin. To name an
+action we also require one particular member to clear that margin against
+the other families and meet every group harm limit relative to the
+reference. The finite calculation uses a conservative numerical guard.
+
+| Result | Interpretation |
+|:--|:--|
+| certified | A named member passes both additional checks. |
+| direction_only | The family is favoured but no member passes all checks. |
+| equivalent | All family scores are within the declared tolerance of the best and there is no strict decision. |
+| undecided | The comparison cannot settle the question under the chosen criteria. |
+
+Strict superiority and approximate equivalence can coexist at different
+margins. Inspect the separate flag. A chosen direction of retention and
+an undecided comparison are substantively different.
+
+## A direction can be certain while its representative is unknown
+
+```{r quantifiers}
+ids <- c("u1", "u2", "k", "d")
+d <- matrix(1, 4, 4, dimnames = list(ids, ids))
+d["u1", "k"] <- -.08
+d["u2", "d"] <- -.08
+lab <- c(u1 = "expand", u2 = "expand", k = "retain", d = "reduce")
+obj <- decide_dimension(risk_region(d), lab, "k")
+obj
+obj$candidates
+stopifnot(obj$status == "direction_only", is.na(obj$action))
+```
+
+The first expanded score beats the unchanged score. The second expanded
+score beats the reduction. Whichever rival is better, some expansion
+outperforms it. The identities of the best expansion and rival remain
+uncertain. Reporting either fixed expansion as the winner would overstate
+the evidence.
+
+## Changing the menu
+
+```{r restrict}
+small <- restrict_region(r, c("single", "raw", "pair"))
+stopifnot(small$comparisons == r$comparisons)
+decide_dimension(small, dir[small$models], "raw")
+```
+
+The original simultaneous protection is retained. The within-site optimum
+changes when candidates are removed. Report all such sensitivity checks.
+Adding repeated columns, replacing the learner or changing a penalty scale
+may change apparent performance without adding task information.
+
+## Computational limits
+
+For $K$ actions and $G$ populations the region stores $G$ square matrices.
+Closure takes order $GK^3$ operations. In the worst case the exact family
+comparison requires searching a product of sets of local references.
+When the search limit intervenes, use the outer endpoints for decisions.
+The extreme tables remain available for the inner values. For large menus,
+prespecify a small, scientifically meaningful family of representatives.

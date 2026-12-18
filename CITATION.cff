@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "Cite the software version used in the analysis."
+type: software
+title: "dimcontrast: Compare Reduced and Expanded Predictors on Held-Out Data"
+authors:
+  - given-names: Cuiwei
+    family-names: Gao
+    email: 48gaocuiwei@gmail.com
+version: "0.10.0"
+date-released: "2026-12-18"
+license: MIT
+repository-code: "https://github.com/CuiweiG/dimcontrast"

@@ -1,0 +1,284 @@
+---
+title: "Reduce, retain or expand: a first comparison"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+vignette: >
+  %\VignetteIndexEntry{Reduce, retain or expand: a first comparison}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+library(dimcontrast)
+```
+
+## The question
+
+A prediction rule is in use. One colleague proposes a cheaper version with
+fewer inputs. Another proposes a richer one with extra terms. All three
+have been fitted. Which should be used from now on?
+
+**dimcontrast** answers from held-out data. It compares the losses of the
+frozen rules on the same evaluation records and states which of three
+directions the evidence still allows: *reduce* to the smaller rule,
+*retain* the reference, or *expand*. When more than one direction remains
+compatible, it says so and withholds a decision.
+
+The rule is short. Fix a tolerance $d$ on the loss scale before looking at
+the evaluation outcomes. Reduce if the reduced rule is within $d$ of the
+smallest loss. Otherwise retain the reference if it is within $d$.
+Otherwise expand. The simpler rule wins whenever it is adequate, and $d$
+states how much accuracy we are prepared to give up for simplicity.
+
+## A worked example
+
+We simulate a binary outcome that depends on two inputs and their product.
+Four logistic models are fitted on a training sample and then frozen.
+
+```{r data}
+set.seed(2026)
+make <- function(n) {
+  x1 <- rnorm(n)
+  x2 <- rnorm(n)
+  x3 <- rnorm(n)
+  x4 <- rnorm(n)
+  p <- plogis(-0.4 + 0.9 * x1 + 0.6 * x2 + 0.8 * x1 * x2)
+  data.frame(y = rbinom(n, 1, p), x1, x2, x3, x4)
+}
+train <- make(4000)
+test <- make(4000)
+fits <- list(
+  R = glm(y ~ x1, binomial, train),
+  B = glm(y ~ x1 + x2, binomial, train),
+  pair = glm(y ~ x1 * x2, binomial, train),
+  noise = glm(y ~ x1 + x2 + x3 + x4, binomial, train)
+)
+score <- function(fit) unname(predict(fit, newdata = test, type = "response"))
+s <- sapply(fits, score)
+```
+
+R drops the second input. B is the reference with both main effects.
+The expansion `pair` adds the product, which the outcome really uses.
+The expansion `noise` adds two inputs that carry no information. Scores
+from `predict()` carry row names. `compare_widths()` requires identifiers
+to agree on every input, so we remove them here with `unname()`.
+
+```{r compare}
+out <- compare_widths(test$y, reduced = s[, "R"], reference = s[, "B"],
+                      expanded = s[, c("pair", "noise")], margin = 0.01)
+out
+```
+
+The loss is the Brier loss averaged within each outcome class and then
+across the two classes, which is the default `positive_weight = 0.5`.
+On the observed losses `pair` is best and expansion is the empirical
+choice. The expansion threshold is the tolerance below which we would
+expand. Its estimate exceeds 0.01, but its lower limit does not. At a
+tolerance of 0.01 the data therefore allow both retaining and expanding,
+and the function withholds a decision.
+
+```{r contrasts}
+out$contrasts
+```
+
+Each row gives loss(to) minus loss(from) with its limits. The five
+two-sided contrasts are covered jointly at the stated family error. The
+row for `noise` against B is centred on zero, as it should be.
+
+## The tolerance matters
+
+```{r frontier}
+out$frontier$intervals
+```
+
+Each direction is compatible for tolerances from `lower` up to, but not
+including, `upper`. The same call at other tolerances shows the pattern.
+
+```{r margins}
+margins <- c(0.005, 0.01, 0.02, 0.03, 0.04)
+decisions <- vapply(margins, function(d) {
+  compare_widths(test$y, s[, "R"], s[, "B"], s[, c("pair", "noise")],
+                 margin = d)$decision
+}, character(1))
+data.frame(margin = margins, decision = decisions)
+```
+
+The plot method shows the same ranges. The dashed line is the tolerance
+of the call. The diamonds are the observed switching tolerances.
+
+```{r plot, fig.width=6, fig.height=3.2, fig.alt="Three horizontal bars show the tolerances at which reduce, retain and expand remain compatible. At a tolerance of 0.01 the dashed line crosses the bars for retain and expand."}
+plot(out)
+```
+
+All of these statements rest on one confidence event, so reading the whole
+frontier costs nothing in error probability. The primary tolerance is a
+different matter. Choose it before the evaluation outcomes are seen. A
+tolerance picked afterwards to obtain a decision defeats the purpose.
+
+## What the limits guarantee
+
+The limits hold under four conditions.
+
+* The evaluation units are independent of one another.
+* The rules were fitted and tuned without these units.
+* Losses lie between zero and one, as squared errors of probabilities do.
+* Class weights, clusters, the tolerance and the number of comparisons
+  were fixed in advance.
+
+Under these conditions all contrasts lie inside their limits at once with
+probability at least $1-\alpha$. The statement holds at the sample size in
+hand. It does not rely on a normal approximation, and the units need not
+share a distribution.
+
+Each limit inverts a test. Take a candidate value $\mu$ for a contrast
+with paired differences $x_i$, rescaled by their weights. For each
+$\lambda$ on a fixed grid, the product $\prod_i (1-\lambda x_i)$ has
+expectation no greater than a known function of $\mu$ whenever the true
+mean is at least $\mu$. A weighted average of these products that is too
+large is therefore evidence that the mean lies below $\mu$, and the
+smallest such $\mu$ is the upper limit. The lower limit comes from the
+same argument applied to $-x_i$. The construction adapts the betting
+approach of Waudby-Smith and Ramdas (2024) to a fixed sample with unequal
+weights. An inequality between arithmetic and geometric means lets the
+units have different means, and a union bound combines the contrasts.
+
+Safety has a price in width. The simulation below uses a hard case for
+asymptotic methods. A candidate improves on the reference for one positive
+record in ten and is identical elsewhere. We compare the default limits
+with the stratified normal interval that `prediction_gain()` also offers.
+
+```{r coverage}
+check <- function(n1, n0, reps = 1000, rare = 0.1) {
+  y <- rep(c(1, 0), c(n1, n0))
+  reference <- rep(0.1, n1 + n0)
+  truth <- 0.5 * rare * 0.81
+  one <- function(method) {
+    candidate <- reference
+    candidate[seq_len(n1)][rbinom(n1, 1, rare) == 1] <- 1
+    g <- suppressWarnings(
+      prediction_gain(y, reference, candidate, method = method)
+    )
+    c(miss = g$lower > truth || g$upper < truth, width = g$upper - g$lower)
+  }
+  betting <- rowMeans(replicate(reps, one("betting")))
+  normal <- rowMeans(replicate(reps, one("normal")))
+  data.frame(positives = n1, negatives = n0,
+             miss_betting = betting[["miss"]], miss_normal = normal[["miss"]],
+             width_betting = betting[["width"]], width_normal = normal[["width"]])
+}
+set.seed(7)
+sim <- rbind(check(20, 200), check(200, 2000))
+round(sim, 3)
+```
+
+With `r sim$positives[1]` positive records the normal interval misses the
+true gain in about `r round(100 * sim$miss_normal[1])`% of samples against
+a nominal 5%. The usual reason is that no improved record was drawn, so
+the estimated variance is zero. The function warns in that case, and the
+warnings are suppressed here. The betting limits keep their promise in
+both rows. They are `r round(sim$width_betting[1] / sim$width_normal[1], 1)`
+times as wide as the normal interval in the first row and
+`r round(sim$width_betting[2] / sim$width_normal[2], 1)` times as wide in
+the second. If the sample is large, events are common and an approximate
+statement is acceptable, `prediction_gain(method = "normal")` gives
+shorter intervals, and its output can be passed to `width_set()` or
+`width_frontier()`.
+
+## How much data
+
+Honest limits are wide. With 4,000 records the limits above are about
+0.012 wide for the contrast between the product expansion and the
+reference. A tolerance of 0.01 is then resolved only when the switching
+tolerances lie well away from it. With a few hundred records the function
+will usually withhold a decision, which is the intended behaviour. The
+frontier and the plot show how far the data are from settling the
+question.
+
+## Repeated measurements
+
+Several records from one person are not independent. Pass the person as
+`cluster`. Records are then averaged within each cluster, and independence
+is needed between clusters only.
+
+```{r cluster}
+person <- rep(seq_len(1000), each = 4)
+clustered <- compare_widths(test$y, s[, "R"], s[, "B"],
+                            s[, c("pair", "noise")], cluster = person)
+c(records = clustered$records, units = clustered$units)
+clustered$possible
+```
+
+These simulated rows are in fact independent, so the clustering only costs
+precision. With real repeated measurements it is what keeps the error
+probability honest. Split the data by person before fitting as well.
+Clustering at evaluation cannot repair leakage from the training sample.
+
+## Several sites
+
+When the same frozen rules are assessed at more than one site, the family
+of contrasts grows. Give its total size in `comparisons` so that one
+confidence event covers every site.
+
+```{r sites}
+site <- rep(c("north", "south"), each = 2000)
+at <- function(k) {
+  i <- site == k
+  compare_widths(test$y[i], s[i, "R"], s[i, "B"], s[i, c("pair", "noise")],
+                 comparisons = 10)
+}
+north <- at("north")
+south <- at("south")
+both <- common_expansion(list(north = north$frontier, south = south$frontier),
+                         margin = 0.005)
+both$fixed
+both$supported
+```
+
+`common_expansion()` asks whether one named expansion beats both simpler
+rules by more than the margin at every site. A different winner at each
+site would not count. Here `pair` is ahead at both sites, yet its lower
+limit falls short of 0.005 and no expansion is supported. Each site has
+half the records, and the family of contrasts has doubled. The names
+alone cannot show that the same fitted rule was used throughout. That
+remains for the analyst to verify.
+
+## Other bounded losses
+
+`compare_widths()` is written for a binary outcome and the Brier loss. For
+another loss between zero and one, compute the losses and pass them to
+`paired_region()`. Its limits can be read as contrasts for `width_set()`
+and `width_frontier()`. Here the loss is the error of a classification at
+one half, averaged over records.
+
+```{r other}
+miss <- 1 * ((s > 0.5) != test$y)
+region <- paired_region(miss)
+h <- region$d$overall
+ci <- data.frame(from = c("pair", "pair", "noise", "noise", "R"),
+                 to = c("R", "B", "R", "B", "B"))
+ci$lower <- -h[cbind(ci$from, ci$to)]
+ci$upper <- h[cbind(ci$to, ci$from)]
+ci
+width_set(colnames(miss), ci, margin = 0.01)$possible
+```
+
+Entry `h[i, j]` is an upper limit for loss $i$ minus loss $j$, and all
+ordered pairs are covered together.
+
+## Where next
+
+* `vignette("medical-widths")` works through aggregate results from
+  hospital and survey data.
+* `vignette("tolerance")` derives the tolerance ranges.
+* `vignette("replacement")` tests an added block of features against
+  mixtures of rival rules.
+* `vignette("directions")` compares families of candidates across
+  populations with `paired_region()` and `decide_dimension()`.
+
+## Reference
+
+Waudby-Smith, I. and Ramdas, A. (2024). Estimating means of bounded random
+variables by betting. *Journal of the Royal Statistical Society Series B*,
+86, 1--27. <https://doi.org/10.1093/jrsssb/qkad009>

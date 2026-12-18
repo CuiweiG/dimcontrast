@@ -1,0 +1,16 @@
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^\.github$
+^\.gitignore$
+^LICENSE\.md$
+^dev$
+^\.Rproj\.user$
+^.*\.Rproj$
+^CITATION\.cff$
+^CONTRIBUTING\.md$
+^cran-comments\.md$
+^\.gitattributes$
+^\.lintr$
+^_site$
+^CRAN-SUBMISSION$

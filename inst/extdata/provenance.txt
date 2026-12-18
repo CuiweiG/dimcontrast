@@ -1,0 +1,41 @@
+Aggregate held-out loss contrasts for the case study in
+vignette("medical-widths", package = "dimcontrast").
+
+These are derived statistics computed by the package author in December
+2026. No individual records or fitted scores are included. The processing
+code is not part of this package. The table is supplied so that the case
+study runs offline. It is an illustration of the software and makes no
+claim of clinical utility.
+
+Columns
+task and panel identify a single assessment. n and events are counts repeated
+on its 15 contrast rows. Never sum these counts across model pairs. Pressure,
+Diabetes, Asthma, Arthritis, Stroke and Infarct use concurrent self-reports.
+Dense uses ICU series. Shared is mortality transfer. Readmit is readmission.
+R is the selected reduction and B the reference. A, D and P are absolute
+values, absolute differences and products. Each expansion contains B.
+gain is loss(to) minus loss(from), using class-balanced Brier loss.
+lower and upper use independent records. group_lower and group_upper use
+survey groups for the sensitivity analysis. These are two separate analyses
+of 315 contrasts at family error probability 0.025. Grouping does not change
+the hospital tables. The survey outcomes overlap within each panel.
+
+Sources
+National Health Interview Survey (NHIS), Sample Adult public-use files,
+2021 to 2024. National Center for Health Statistics, Centers for Disease
+Control and Prevention.
+Behavioral Risk Factor Surveillance System (BRFSS), public-use file, 2023.
+Centers for Disease Control and Prevention.
+National Health and Nutrition Examination Survey (NHANES), public-use
+files, cycles G, H, I and P. National Center for Health Statistics,
+Centers for Disease Control and Prevention.
+PhysioNet Computing in Cardiology Challenge 2012, version 1.0.0. Silva,
+Moody, Scott, Celi and Mark, Computing in Cardiology 39 (2012), 245-248.
+SUPPORT2, Knaus and colleagues, Annals of Internal Medicine 122 (1995),
+191-203. Data obtained from https://hbiostat.org/data/ courtesy of the
+Vanderbilt University Department of Biostatistics.
+Diabetes 130-US Hospitals, Clore, Cios, DeShazo and Strack (2014),
+UCI Machine Learning Repository, DOI 10.24432/C5230J, CC BY 4.0.
+Changes include filtering records, constructing predictors and computing
+aggregate loss contrasts. The data providers bear no responsibility for
+these analyses or their interpretation.

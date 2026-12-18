@@ -1,0 +1,33 @@
+template:
+  bootstrap: 5
+  bslib:
+    primary: "#07564f"
+    link-color: "#06645b"
+    base_font: "system-ui"
+    headings_font: "system-ui"
+    code_font: "monospace"
+home:
+  title: "When should a predictor use more features?"
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search]
+articles:
+- title: "Using the package"
+  navbar: ~
+  contents: [medical-widths, directions]
+- title: "Methods"
+  contents: [tolerance, replacement]
+reference:
+- title: "Start with a width comparison"
+  contents: [dimcontrast-package, compare_widths, plot.width_comparison, prediction_gain]
+- title: "Read every tolerance"
+  contents: [width_set, width_frontier]
+- title: "Combine sites"
+  contents: [common_expansion, width_decision, width_window, relation_gain]
+- title: "Challenge an added block"
+  contents: [select_relations, replacement_gain, replacement_bounds, gain_geometry]
+- title: "Compare families of candidates across populations"
+  contents: [paired_region, risk_region, restrict_region, family_gap, decide_dimension]
+- title: "Policies and partitions"
+  contents: [paired_width_error, refinement_risk]

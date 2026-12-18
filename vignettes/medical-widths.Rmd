@@ -1,0 +1,192 @@
+---
+title: "Should a medical predictor use more features?"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Should a medical predictor use more features?}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+## Start from the decision
+
+Suppose a research team has trained several predictors of in-hospital
+mortality. They want the simplest representation whose loss is within
+a prespecified tolerance of the smallest loss. They also want to know
+whether an expansion that appears useful in one cohort will travel to another.
+
+We use equal class weights. Loss is the average of the squared-error means
+among records with and without the outcome. A gain of 0.01 is in squared
+loss units. It has no automatic interpretation as a change in mortality or
+a number of patients helped. Set a meaningful tolerance before viewing results.
+
+## From measurements to held-out scores
+
+The analysis behind the bundled table used three disjoint roles. The training
+partition supplied transformations and fitted rules. An independent
+decision sample determined the choice to carry forward. The assessment
+partition evaluated the frozen choices. We repeated all screening and
+penalty tuning within each training fold. An outer five-fold assessment
+and four-fold inner search described training variability.
+
+For the mortality transfer analysis, sets A and B of the PhysioNet
+Computing in Cardiology Challenge 2012 supplied training and decisions. We
+used age, recorded sex and 12 physiological measurements from the first 48
+hours. The same 14-input models were applied to 9,105 records with 2,360
+in-hospital deaths from SUPPORT2, the Study to Understand Prognoses and
+Preferences for Outcomes and Risks of Treatments. Most SUPPORT2
+measurements describe study day three. These are different prediction
+landmarks. The exercise measures sensitivity to that mismatch.
+
+With your own independent assessment predictions, the complete call is
+
+```{r own, eval=FALSE}
+result <- compare_widths(
+  y = outcome,
+  reduced = reduced_score,
+  reference = reference_score,
+  expanded = cbind(A = absolute_score, AP = product_and_absolute_score),
+  cluster = patient_id,
+  margin = 0.01
+)
+result$contrasts
+result$decision
+```
+
+Supply scores on aligned rows. If row names are used, match them on
+every input. Omit `cluster` for independent records. When observations
+repeat, split by person first and pass the person as `cluster` during
+assessment. Averaging within clusters preserves the record-weighted
+estimate. The resulting inference assumes independent clusters,
+conditional on the design. Aggregation cannot repair leakage across the
+training split.
+
+## Reproduce a real comparison
+
+The package includes aggregate results from this analysis.
+Each of 21 assessments has 15 contrasts, computed jointly within a
+315-contrast family at error probability 0.025. The limits that allow for
+sampling groups form a second family at 0.025, so both sets hold together
+with probability at least 0.95. The bounds are already adjusted. We never
+treat the 315 rows as individual observations.
+
+```{r read}
+library(dimcontrast)
+path <- system.file("extdata", "medical-contrasts.csv", package = "dimcontrast")
+d <- read.csv(path)
+stopifnot(nrow(d) == 315)
+menu <- c("R", "B", "A", "D", "P", "AD", "AP", "DP", "ADP")
+s <- subset(d, task == "Shared" & panel == "SUPPORT")
+s[s$from == "AP", c("from", "to", "gain", "lower", "upper", "n", "events")]
+```
+
+R keeps the strongest half of the original inputs by training association.
+B keeps all inputs. A adds absolute values, D absolute pair differences
+and P pair products. Joined letters indicate combined blocks. The sign is
+loss(to) minus loss(from). On transfer, AP loses to B by about 0.00326.
+
+```{r target}
+width_set(menu, s, margin = 0.01)$possible
+front <- width_frontier(menu, s)
+front$thresholds
+front$intervals
+```
+
+At 0.01 all three directions remain compatible. Each non-empty interval
+includes its lower endpoint and excludes its upper endpoint. R becomes
+the only compatible direction once the tolerance reaches the upper
+reduction threshold. Reading the entire frontier uses the same confidence
+event. Do not choose a new primary tolerance after seeing the frontier.
+
+## Does the same trained expansion transfer?
+
+We now use self-reported diabetes. Models were fitted in the National
+Health Interview Survey (NHIS) and assessed in the Behavioral Risk Factor
+Surveillance System (BRFSS) and the National Health and Nutrition
+Examination Survey (NHANES). Both sites use the same nine input fields.
+The reports are cross-sectional. Neither cohort establishes future incidence.
+
+```{r transport}
+sites <- c("BRFSS", "NHANES")
+get_site <- function(site, grouped = FALSE) {
+  z <- subset(d, task == "Diabetes" & panel == site)
+  if (grouped) {
+    z$lower <- z$group_lower
+    z$upper <- z$group_upper
+  }
+  width_frontier(menu, z)
+}
+both <- lapply(stats::setNames(sites, sites), get_site)
+common_expansion(both, margin = 0.01)$supported
+common_expansion(both, margin = 0.001)$fixed
+common_expansion(both, margin = 0.001)$supported
+```
+
+Under record independence, AD exceeds the smaller exploratory margin at
+both sites. No shared expansion clears 0.01. The common threshold requires
+the same named score at every site. The adaptive threshold allows local
+winners. Checking the names is necessary but the analyst must verify that
+training, score definitions and weights really are identical.
+
+```{r stress}
+groups <- lapply(stats::setNames(sites, sites), get_site, grouped = TRUE)
+common_expansion(groups, margin = 0.001)$supported
+```
+
+Allowing dependence within states or territories in BRFSS and masked
+sampling units in NHANES removes this apparent support. These are
+sensitivity analyses of the retained records. The intervals do not
+estimate national effects. To test a particular new relation, also
+reselect a rival after deleting that block on development data and apply
+`replacement_gain()` to untouched predictions.
+
+## Compare two decisions against one unknown target
+
+```{r paired}
+parts <- split(d, interaction(d$task, d$panel, drop = TRUE))
+sets <- lapply(parts, function(z) width_set(menu, z)$possible)
+table(lengths(sets))
+observed <- vapply(parts, function(z) {
+  rel <- c(B = 0, R = -z$gain[z$from == "R" & z$to == "B"])
+  add <- z[z$to == "B" & z$from != "R", ]
+  rel <- c(rel, stats::setNames(-add$gain, add$from))
+  best <- min(rel)
+  if (rel[["R"]] <= best + 0.01) {
+    "R"
+  } else if (rel[["B"]] <= best + 0.01) {
+    "B"
+  } else {
+    "E"
+  }
+}, character(1))
+table(observed)
+q <- paired_width_error(sets, observed, rep("R", length(sets)))
+c(lower = q$lower, upper = q$upper)
+```
+
+At a tolerance of 0.01 the limits leave a single direction in
+`r sum(lengths(sets) == 1)` of the 21 assessments. In the others the
+correct direction is known only to lie in the compatible set.
+`paired_width_error()` compares two policies under that uncertainty. The
+first follows the observed losses at the same tolerance. The second always
+reduces. Both face the same unknown direction in each assessment, and an
+assessment on which they agree contributes zero whatever the truth. The
+limits cross zero. These assessments cannot show that either policy makes
+fewer wrong choices. The first policy was read from the same data, so
+this is an illustration of the calculation and not an evaluation of that
+policy. Setting aside the assessments on which two policies agree is
+valid for their paired difference only. It says nothing about the
+absolute error rate of either policy.
+
+## Provenance and limitations
+
+The file `system.file("extdata", "provenance.txt", package = "dimcontrast")`
+lists the sources and defines the columns. Only aggregate contrasts are
+distributed. For a
+general introduction to bounded inference see Waudby-Smith and Ramdas
+(2024), [Estimating means of bounded random variables by betting](https://doi.org/10.1093/jrsssb/qkad009).
+For mathematical details and executable checks see
+`vignette("tolerance")`. The algorithms do not establish clinical benefit.

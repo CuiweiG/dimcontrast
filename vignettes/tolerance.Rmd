@@ -1,0 +1,94 @@
+---
+title: "Tolerance ranges for the direction of a width change"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Tolerance ranges for the direction of a width change}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+## One comparison, many tolerances
+
+Let $L_i$ denote the risk of a trained rule and $m$ the smallest risk.
+Use the simplest action within tolerance $d$ of that minimum. Define
+
+$$a=\min(L_R,L_B)-m,\qquad b=L_R-m.$$
+
+Expand below $a$, retain on $[a,b)$ and reduce at or above $b$.
+If $a=b$, the retention range is empty. The same relation holds for the
+observed losses. We now consider all risk vectors satisfying simultaneous
+bounds on loss differences. Denote by $H_{ij}$ the shortest-path upper
+bound on $L_j-L_i$. For each row $i$, the vector $H_{i\cdot}$, translated
+to have minimum zero, attains all upper bounds in that row at once.
+
+## Exact ranges
+
+Let $S$ contain R and B and let $J$ index the expansions. Define
+$u_i=-\min_k H_{ik}$ and $v_i=\max_k H_{ki}$. The possible actions are
+
+* R if $d\ge u_R$.
+* E if $d<\max_{j\in J}\min_{i\in S}H_{ji}$.
+* B if $u_B\le d<v_R$ and $H_{BR}>0$.
+
+For R use its own row. For E take one expansion's row as a common witness
+against both simpler rules. To prove the result for B, require B to be
+acceptable. This adds edges of length $d$ from every rule into B. The
+system is feasible exactly when $d\ge u_B$. Any shortest path to R needs
+at most one such edge, since any cycle has non-negative length. The
+new bound from $j$ to R equals
+
+$$\min(H_{jR},\min_k H_{jk}+d+H_{BR}).$$
+
+Take $j$ maximising $H_{jR}$. The triangle inequality gives
+$H_{jk}\ge H_{jR}-H_{kR}\ge0$ for every $k$. The minimum of row $j$ is
+therefore zero. The maximum new bound to R is $\min(v_R,d+H_{BR})$.
+It exceeds $d$ exactly under the last two conditions for B.
+
+The lowest possible expansion threshold is
+$\max(0,\min_{i\in S}\max_{j\in J}(-H_{ij}))$. Minimise first over
+the two simpler models, using the attaining row for each. The upper
+threshold is the non-negative part of the bound in the E condition.
+Each threshold range is marginal. Their Cartesian product may include
+pairs that no single risk vector attains.
+
+## Run the argument for retention
+
+The proof for B can be executed as written. Add the edges into B, close
+the paths again and ask whether R can still exceed the tolerance. The
+contrasts below come from the readmission assessment in the bundled
+table, which uses the Diabetes 130-US Hospitals data from the UCI Machine
+Learning Repository.
+
+```{r full}
+library(dimcontrast)
+x <- read.csv(system.file("extdata", "medical-contrasts.csv", package = "dimcontrast"))
+z <- subset(x, task == "Readmit" & panel == "UCI")
+models <- c("R", "B", "A", "D", "P", "AD", "AP", "DP", "ADP")
+f <- width_frontier(models, z)
+f$intervals
+direct <- function(h, d) {
+  g <- h
+  g[, "B"] <- pmin(g[, "B"], d)
+  for (i in seq_len(nrow(g))) g <- pmin(g, outer(g[, i], g[i, ], "+"))
+  all(diag(g) >= 0) && max(g[, "R"]) > d
+}
+for (d in c(0.001, 0.002, 0.005, 0.01, 0.02)) {
+  stopifnot(identical(direct(f$upper, d),
+                      "B" %in% width_set(models, z, d)$possible))
+}
+```
+
+## Transport of a single expansion
+
+At site $s$ the advantage of expansion $j$ over the better simpler rule
+is $g_{sj}=\min(L_{sR},L_{sB})-L_{sj}$. With one fitted rule required
+everywhere, the signed gain is $\max_j\min_s g_{sj}$. With a new choice
+at each site the gain becomes $\min_s\max_j g_{sj}$. The former cannot
+exceed the latter. Take non-negative parts for the switching thresholds.
+Both operations are monotone, so simultaneous lower and upper bounds can
+be substituted for their inputs. A positive lower bound on a family does
+not by itself choose a particular expansion.

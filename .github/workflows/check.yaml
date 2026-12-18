@@ -1,0 +1,149 @@
+name: Package checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source:
+    name: Build one source archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-pandoc@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
+        with:
+          needs: check
+          extra-packages: any::V8
+      - name: Build package and record its SHA-256 digest
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          R CMD build .
+          sha256sum dimcontrast_*.tar.gz | tee SHA256SUMS
+          echo "sha=$(cut -c1-64 SHA256SUMS)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: source
+          path: |
+            dimcontrast_*.tar.gz
+            SHA256SUMS
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 7
+
+  test:
+    needs: source
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.os }} / R ${{ matrix.r }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, r: 'release'}
+          - {os: ubuntu-latest, r: 'devel', agent: 'release'}
+          - {os: ubuntu-latest, r: 'oldrel-1'}
+          - {os: macos-latest, r: 'release'}
+          - {os: windows-latest, r: 'release'}
+    env:
+      R_KEEP_PKG_SOURCE: 'yes'
+      _R_CHECK_FORCE_SUGGESTS_: 'true'
+      _R_CHECK_CRAN_INCOMING_: 'true'
+      _R_CHECK_PARTIAL_ARGS_MATCHES_: 'true'
+      _R_CHECK_S3_METHODS_SHOW_POSSIBLE_ISSUES_: 'true'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: source
+          path: incoming
+      - name: Verify the shared archive
+        env:
+          SHA: ${{ needs.source.outputs.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd incoming
+          test "$(cut -c1-64 SHA256SUMS)" = "$SHA"
+          if command -v sha256sum >/dev/null; then
+            sha256sum -c SHA256SUMS
+          else
+            shasum -a 256 -c SHA256SUMS
+          fi
+      - uses: r-lib/actions/setup-pandoc@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
+        with:
+          r-version: ${{ matrix.r }}
+          http-user-agent: ${{ matrix.agent }}
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
+        with:
+          needs: check
+          extra-packages: any::V8
+      - uses: r-lib/actions/setup-tinytex@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
+        env:
+          TINYTEX_INSTALLER: TinyTeX
+      - name: Install HTML Tidy on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends tidy
+          tidy -version
+      - name: Prefer current HTML Tidy on macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          set -euo pipefail
+          brew list --versions tidy-html5 >/dev/null || brew install tidy-html5
+          prefix="$(brew --prefix tidy-html5)"
+          "$prefix/bin/tidy" -version
+          echo "$prefix/bin" >> "$GITHUB_PATH"
+      - name: Check manual, examples, tests, vignettes and submission metadata
+        shell: bash
+        env:
+          TRACK: ${{ matrix.r }}
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          cp incoming/SHA256SUMS evidence/
+          Rscript --vanilla dev/ci-session.R | tee evidence/session.txt
+          R CMD check --as-cran --run-donttest incoming/dimcontrast_*.tar.gz
+          Rscript --vanilla dev/ci-verify.R dimcontrast.Rcheck
+          Rscript --vanilla dev/medical.R dimcontrast.Rcheck | tee evidence/medical.txt
+      - name: Retain check logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: check-${{ matrix.os }}-${{ matrix.r }}
+          path: |
+            evidence/
+            dimcontrast.Rcheck/00check.log
+            dimcontrast.Rcheck/00install.out
+            dimcontrast.Rcheck/tests/testthat.Rout*
+            dimcontrast.Rcheck/*.log
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 7

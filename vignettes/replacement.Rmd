@@ -1,0 +1,57 @@
+---
+title: "Can a mixture replace a new feature block?"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Can a mixture replace a new feature block?}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+A predictor can beat two alternatives separately yet lose to a simple
+average of them. This example illustrates the algebra. It is not clinical
+data.
+
+```{r}
+library(dimcontrast)
+y <- rep(0:1, 5)
+a <- rep(0.5, length(y))
+fit <- replacement_gain(y, a, a * 0, a * 2)
+unlist(fit[c("endpoint", "gain", "weight")])
+```
+
+Positive gain favours the expanded candidate. The endpoints have larger
+loss by 0.25. Equal mixing recovers the candidate exactly. The function
+computes the entire segment minimum analytically. The interval concerns
+the gain over the best fixed mixture. It does not consider patient-specific
+switching, other learners or arbitrary mixtures of many models.
+
+Use an evaluation sample independent of all training decisions. An
+anchor is one of the prespecified mixing weights at which a gain interval
+is computed. Choose the anchors, class weights and family before seeing
+the evaluation scores.
+Use the same anchors on every segment, with `paths` equal to the total
+number of segments across sites. Use `extra` for other simultaneous
+two-sided intervals. For an additional comparison use the same total
+family size in `prediction_gain()`.
+
+```{r}
+fit$bounds[c("lower", "upper", "feasible")]
+gain_geometry(0.25, 0.25, 1)
+```
+
+For fixed endpoint gains $l$ and $r$ and disagreement $q$, the gain over
+the mixture at weight $t$ is $(1-t)l + tr - t(1-t)q$. Every anchor gives a
+pair
+of linear constraints on these three moments. The lower bound is the
+smallest vertex minimum. The upper bound minimises the upper envelope
+of all vertex curves. Its witness may combine two vertices. The software
+checks this witness independently. Feasibility refers to an unrestricted
+binary-outcome law on this segment. A failed feasibility check means the
+reported witness cannot arise under squared loss, so sharpness for the
+linear constraints need not imply sharpness for measurable predictors.
+A simultaneous guarantee can still hold. When a routine reports an empty
+region or numerical failure, withhold a direction.

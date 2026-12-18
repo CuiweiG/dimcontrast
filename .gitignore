@@ -1,0 +1,16 @@
+/docs/
+/.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj
+*.Rcheck/
+*.tar.gz
+*.zip
+/.Renviron
+/.Rprofile
+/private/
+/raw/
+/dev/checks/
+/dev/reference.pdf
+/.Rd2pdf*/
