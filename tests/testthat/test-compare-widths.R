@@ -25,7 +25,7 @@ test_that("one call matches single comparisons and simultaneous decisions", {
   expect_equal(compare_widths(y, y, y, cbind(U = y))$empirical, "R")
 })
 
-test_that("clustered scores, endpoints and identifiers are handled explicitly", {
+test_that("clusters and row names are handled and invalid input is rejected", {
   y <- rep(0:1, 8)
   ref <- .3 + y * .4
   red <- rep(.5, 16)

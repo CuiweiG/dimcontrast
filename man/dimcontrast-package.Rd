@@ -16,9 +16,10 @@ size and reports each direction that the limits still allow.
 
 The width of a rule is the number of features it uses. The reduced rule
 uses fewer features than the reference and an expanded rule uses more.
-A direction is one of reduce, retain or expand. A block is a named set
-of added features, such as products or differences of inputs. Function
-names with \code{relation} concern such blocks. In
+A direction is one of reduce, retain or expand. The menu is the set of
+candidate rules being compared. A block is a named set of added
+features, such as products or differences of inputs. Function names
+with \code{relation} concern such blocks. In
 \code{\link{decide_dimension}}, \emph{dimension} has the same meaning as
 width. The tolerance, called \code{margin} in the functions, is the
 largest increase in loss that is accepted in exchange for a simpler
@@ -67,9 +68,9 @@ on the observed class labels. The default limits, called the betting
 method in the arguments, invert a fixed mixture of product tests and are
 valid under these conditions. This adapts the approach of Waudby-Smith and
 Ramdas (2024) to a fixed sample with unequal weights. The limits need
-neither a large sample nor identically distributed rows. All statements
-are relative to the candidates, losses and evaluation design supplied
-by the analyst. They carry no claim of clinical benefit.
+neither a large sample nor identically distributed rows. Every
+conclusion is relative to the menu, the loss and the evaluation design,
+and none is evidence of clinical benefit.
 }
 
 \references{

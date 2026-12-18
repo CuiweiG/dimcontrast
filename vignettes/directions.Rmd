@@ -14,11 +14,11 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height
 library(dimcontrast)
 ```
 
-## Specify the question before fitting
+## The question
 
-Suppose that one rule must be used in two populations, such as the
-patients of two hospitals. We have two reductions, the current linear score
-and two expansions. Each model has already been trained and tuned outside
+Here one rule must serve two populations, such as the patients of two
+hospitals. Besides the current linear score, we have two reductions and
+two expansions. Each model has already been trained and tuned outside
 the evaluation sample, and the same model is evaluated in both
 populations. Choosing a different rule for each population would answer a
 different question.
@@ -83,7 +83,7 @@ range. The method should be chosen before the outcomes are examined.
 Neither method licenses a search over further fitted models on reused
 evaluation data.
 
-## Read more than the direction
+## Candidates, harm bounds and witnesses
 
 ```{r certificates}
 decision$candidates

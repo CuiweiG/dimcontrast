@@ -10,7 +10,10 @@
 #'   \code{lower} and \code{upper}.
 #'   Give one row per site and context. The lower and upper limits concern
 #'   Brier gain, computed as loss without the block less loss with it.
-#' @param margin Non-negative loss improvement required for inclusion.
+#' @param margin Non-negative tolerance: the largest increase in loss
+#'   accepted in exchange for a simpler rule. The block is supported in a
+#'   context when the lower limit of its gain exceeds the tolerance at
+#'   every site.
 #' @param sites,contexts Expected site and context identifiers. Pass these
 #'   explicitly to check completeness against a predeclared study design.
 #'   Numbers and factors are compared as text, with numbers written out in

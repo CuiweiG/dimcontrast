@@ -136,7 +136,8 @@ paired_gain <- function(y, reference, candidate, positive_weight,
 #'   identical order. The gains are expanded over reference, reduced over
 #'   reference and expanded over reduced, respectively. Use a common
 #'   simultaneous confidence family containing all rows in all three tables.
-#' @param margin Non-negative tolerance on the Brier scale.
+#' @param margin Non-negative tolerance: the largest increase in loss
+#'   accepted in exchange for a simpler rule.
 #' @details This is a pairwise rule. Retention requires the reduced rule
 #'   to be worse than the reference itself by more than the margin.
 #'   \code{\link{compare_widths}} and \code{\link{width_set}} compare each
@@ -199,7 +200,8 @@ check_width_inputs <- function(eb, rb, er, margin) {
 #'   tables as for \code{\link{width_decision}}, at positive-class weights 0 and
 #'   1 respectively. Use simultaneous limits covering both classes. Each
 #'   row must denote the same site across all six tables.
-#' @param margin Non-negative Brier loss tolerance.
+#' @param margin Non-negative tolerance: the largest increase in loss
+#'   accepted in exchange for a simpler rule.
 #' @details Limits at intermediate weights are obtained by linear
 #'   interpolation between those supplied for the two classes. The returned
 #'   intervals solve the resulting inequalities exactly in real arithmetic,
@@ -207,7 +209,6 @@ check_width_inputs <- function(eb, rb, er, margin) {
 #'   returned range supports the direction at every listed site, with the
 #'   same positive-class weight at all of them. Changing the weight changes
 #'   how the loss is weighted, not the class-conditional distributions.
-#'   No optimality outside the specified model menu is implied.
 #' @return A data frame with one row for each of expand, reduce and retain
 #'   and columns \code{direction}, \code{lower} and \code{upper} (the
 #'   range of positive-class weights supporting it), \code{lower_closed}

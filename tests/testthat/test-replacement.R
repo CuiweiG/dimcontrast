@@ -74,7 +74,7 @@ test_that("analytic envelopes agree with a dense grid and contain true moments",
   }
 })
 
-test_that("invalid, empty and nearly singular inputs fail closed", {
+test_that("invalid, empty and nearly singular inputs give errors", {
   x <- data.frame(weight = c(0, .5, 1), lower = c(1, -1, 1), upper = c(1, -1, 1))
   expect_error(replacement_bounds(x, 0:1), "region")
   expect_error(replacement_bounds(x[-3, ], 0:1))

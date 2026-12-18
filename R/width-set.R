@@ -9,7 +9,8 @@
 #' @param contrasts Data frame with columns \code{from}, \code{to},
 #'   \code{lower} and \code{upper}. Bounds apply to loss(to) minus
 #'   loss(from). Losses are in the unit interval.
-#' @param margin Non-negative tolerance from the best loss.
+#' @param margin Non-negative tolerance: the largest increase in loss
+#'   accepted in exchange for a simpler rule.
 #' @param reduced,reference Names of the single reduced and reference rules.
 #' @param pad Non-negative outward padding of each edge, to absorb rounding.
 #'   Use zero for exact binary fractions in small examples. With positive

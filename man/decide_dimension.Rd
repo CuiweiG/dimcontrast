@@ -87,7 +87,8 @@ The candidate table reports the largest possible difference
   over the harm limits. The reference compared with itself is known to
   meet a zero tolerance. Among qualifying models the rule prefers the
   smallest upper score, then the smallest fixed upper gap, then input
-  order. The resulting choice need not be unique or clinically validated.
+  order. Several models may qualify; the \code{certified} column of
+  \code{candidates} marks each of them.
   A compatible direction has not been ruled out. It may be unattainable if
   the search stopped early or the region is itself a relaxation.
 }

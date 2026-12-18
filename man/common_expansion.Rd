@@ -13,7 +13,10 @@ name must denote the same fitted model at every site, and the outcome
 definition, loss and class weights must be the same throughout. Use
 jointly valid input intervals that account for all sites and contrasts.}
 
-\item{margin}{Non-negative gain required over both simpler rules.}
+\item{margin}{Non-negative tolerance: the largest increase in loss
+accepted in exchange for a simpler rule. An expansion is supported
+when the lower limit of its gain over both simpler rules exceeds the
+tolerance at every site.}
 }
 \value{
 A list with

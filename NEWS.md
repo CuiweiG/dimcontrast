@@ -1,3 +1,10 @@
+# dimcontrast (development version)
+
+* `common_expansion()` now says what every element of `frontiers` must
+  share when it rejects them.
+* `margin` is described in the same words wherever it is a tolerance, and
+  the package help page defines the menu of candidates.
+
 # dimcontrast 0.10.1
 
 First release on CRAN.
@@ -38,9 +45,9 @@ First release on CRAN.
 * Several error messages now name the argument at fault. Duplicated,
   missing or blank names are reported separately from names that differ,
   and every function states the same condition on `alpha`.
-* Printed results give the family error probability in full, use the
-  singular for a single population and label the number of one-sided
-  comparisons in a region more clearly.
+* Printed results give the family error probability in full and use the
+  singular for a single population. Printed regions state that their count
+  of one-sided comparisons is that of the whole simultaneous family.
 
 ## Documentation
 
@@ -56,8 +63,6 @@ First release on CRAN.
 * `inst/extdata/provenance.txt` defines the survey groups behind
   `group_lower` and `group_upper`, gives the licence of the PhysioNet data,
   links both licences and adds the citation for PhysioNet.
-* The help pages, README and vignettes were revised for accuracy and use
-  their terms consistently.
 
 # dimcontrast 0.10.0
 

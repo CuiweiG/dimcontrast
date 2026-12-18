@@ -109,7 +109,7 @@ test_that("an unconstrained comparison recovers the scalar formula", {
   }
 })
 
-test_that("invalid estimates and inconsistent cycles fail explicitly", {
+test_that("risk_region() and family_gap() reject invalid input", {
   a <- c("a", "b", "c")
   d <- matrix(1, 3, 3, dimnames = list(a, a))
   d[1, 2] <- -0.1

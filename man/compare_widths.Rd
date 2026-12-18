@@ -26,7 +26,8 @@ each class.}
 expansion. Names must be distinct and cannot be R or B. For one model
 use \code{cbind(A = x)}.}
 
-\item{margin}{Non-negative acceptable excess Brier loss.}
+\item{margin}{Non-negative tolerance: the largest increase in loss
+accepted in exchange for a simpler rule.}
 
 \item{positive_weight}{Prespecified weight of the positive class in
 [0, 1]. The default 0.5 gives a class-balanced Brier loss, the mean of
@@ -107,8 +108,6 @@ Fit and freeze all rules before evaluation. The rows of all
   \code{loss}. Dependence within a cluster may be arbitrary; independence
   is needed only between clusters. This is not a survey-weighted analysis.
   Do not use pooled cross-validation scores for confirmatory inference.
-  The function does not train models, choose a clinical tolerance or
-  establish that a particular block cannot be replaced.
 }
 \examples{
 y <- rep(0:1, 6)
@@ -126,6 +125,8 @@ Society Series B}, 86, 1--27. \doi{10.1093/jrsssb/qkad009}
 \seealso{
 \code{\link{plot.width_comparison}} to draw the result,
   \code{\link{prediction_gain}} for a single contrast,
-  \code{\link{width_frontier}} for the tolerance ranges and
-  \code{\link{common_expansion}} for several sites.
+  \code{\link{width_frontier}} for the tolerance ranges,
+  \code{\link{common_expansion}} for several sites and
+  \code{\link{replacement_gain}} for the gain over the best fixed mixture
+  of two rival rules.
 }

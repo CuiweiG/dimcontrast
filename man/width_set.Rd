@@ -21,7 +21,8 @@ rules and at least one expanded rule.}
 \code{lower} and \code{upper}. Bounds apply to loss(to) minus
 loss(from). Losses are in the unit interval.}
 
-\item{margin}{Non-negative tolerance from the best loss.}
+\item{margin}{Non-negative tolerance: the largest increase in loss
+accepted in exchange for a simpler rule.}
 
 \item{reduced, reference}{Names of the single reduced and reference rules.}
 

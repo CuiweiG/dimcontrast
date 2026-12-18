@@ -11,12 +11,12 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-## Start from the decision
+## The decision problem
 
-Suppose a research team has trained several clinical prediction rules,
-for example for in-hospital mortality. They want the simplest rule whose
-loss is within a prespecified tolerance of the smallest loss. They also
-want to know whether an expansion that appears useful in one population
+A research team has trained several clinical prediction rules, for
+example for in-hospital mortality, and wants the simplest rule whose loss
+is within a prespecified tolerance of the smallest loss. The team also
+wants to know whether an expansion that appears useful in one population
 also helps in another.
 
 We use equal class weights, so the loss is the mean squared error among
@@ -70,7 +70,7 @@ record-weighted estimate unchanged, and the inference then assumes only
 that clusters are independent, conditional on the design. Clustering at
 evaluation cannot repair leakage across the training split.
 
-## Work from the bundled results
+## The bundled results
 
 The package includes aggregate results from this analysis. Each of 21
 assessments has 15 contrasts, computed jointly within a 315-contrast

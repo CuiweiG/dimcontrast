@@ -13,7 +13,8 @@ identical order. The gains are expanded over reference, reduced over
 reference and expanded over reduced, respectively. Use a common
 simultaneous confidence family containing all rows in all three tables.}
 
-\item{margin}{Non-negative tolerance on the Brier scale.}
+\item{margin}{Non-negative tolerance: the largest increase in loss
+accepted in exchange for a simpler rule.}
 }
 \value{
 One of \code{"expand"}, \code{"reduce"}, \code{"retain"} or

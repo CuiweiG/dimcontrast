@@ -227,8 +227,7 @@ clustered$possible
 These simulated rows are in fact independent, so the clustering only costs
 precision. With real repeated measurements it is what keeps the error
 probability at its stated level. Split the data by person before fitting
-as well. Clustering at evaluation cannot repair leakage from the training
-sample.
+as well, since clustering at evaluation cannot undo leakage from training.
 
 ## Several sites
 
@@ -257,8 +256,7 @@ simpler rules by more than the margin at every site. A different winner
 at each site would not count. Here `pair` has the smallest observed loss
 at both sites, yet its lower limit falls short of 0.005 and no expansion
 is supported. Each site has half the records, and the family of contrasts
-has doubled. The names alone cannot show that the same fitted rule was
-used throughout; that remains for the analyst to verify.
+has doubled.
 
 ## Other bounded losses
 

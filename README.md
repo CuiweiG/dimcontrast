@@ -22,11 +22,35 @@ The development version is on GitHub.
 remotes::install_github("CuiweiG/dimcontrast")
 ```
 
+## Usage
+
+Score the same held-out records with each frozen rule, then pass the
+outcomes, the scores and the tolerance to `compare_widths()`:
+
+```r
+out <- compare_widths(y, reduced = p_small, reference = p_current,
+                      expanded = cbind(rich = p_rich), margin = 0.01)
+out
+plot(out)
+```
+
+`y` holds the held-out outcomes, coded 0 and 1, and `p_small`,
+`p_current` and `p_rich` the predicted probabilities of the three rules
+for the same records, in the same order. `expanded` takes a matrix with
+one named column per expansion. `margin` is the largest increase in loss
+accepted in exchange for a simpler rule; fix it before looking at the
+outcomes. Printing the result shows the decision, the directions still
+compatible and the two switching tolerances with simultaneous limits. The
+plot shows the range of tolerances over which each direction remains
+compatible.
+
 ## A first comparison
 
-Fit the rules on training data and freeze them, then score a held-out
-sample. Choose the acceptable increase in loss before looking at the
-held-out outcomes.
+The simulation below runs as it stands. The outcome depends on two inputs
+and their product. Four logistic rules are fitted to a training sample and
+scored on a separate held-out sample: the reference `B` uses both inputs,
+the reduction `R` drops one, and the expansions add the product (`pair`)
+or two inputs unrelated to the outcome (`noise`).
 
 ```r
 library(dimcontrast)
@@ -122,8 +146,6 @@ separate the directions.
 `replacement_gain()` take a binary outcome and use a class-weighted Brier
 loss, with equal class weights by default.
 `paired_region()` accepts any matrix of losses between zero and one.
-`plot()` on the result of `compare_widths()` draws the tolerances at which
-each direction remains compatible.
 
 ## Related packages
 
@@ -133,9 +155,9 @@ equal predictive ability.
 [seqcomp](https://CRAN.R-project.org/package=seqcomp) and
 [seqbench](https://CRAN.R-project.org/package=seqbench) compare forecasters
 or algorithms sequentially with anytime-valid confidence sequences.
-**dimcontrast** answers a different question. The evaluation sample is
-fixed, the candidates are ordered by width, and the result is a direction
-together with the tolerances at which it holds.
+**dimcontrast** instead takes a fixed evaluation sample and candidates
+ordered by width, and reports the directions that remain compatible and
+the tolerances at which each holds.
 
 ## Vignettes
 

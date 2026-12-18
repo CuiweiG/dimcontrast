@@ -1,7 +1,7 @@
 Package: dimcontrast
 Type: Package
 Title: Compare Reduced and Expanded Predictors on Held-Out Data
-Version: 0.10.1
+Version: 0.10.1.9000
 Authors@R: person("Cuiwei", "Gao", email = "48gaocuiwei@gmail.com",
     role = c("aut", "cre", "cph"))
 Description: Decide from held-out losses whether a prediction rule should

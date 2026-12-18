@@ -12,7 +12,8 @@ tables as for \code{\link{width_decision}}, at positive-class weights 0 and
 1 respectively. Use simultaneous limits covering both classes. Each
 row must denote the same site across all six tables.}
 
-\item{margin}{Non-negative Brier loss tolerance.}
+\item{margin}{Non-negative tolerance: the largest increase in loss
+accepted in exchange for a simpler rule.}
 }
 \value{
 A data frame with one row for each of expand, reduce and retain
@@ -35,7 +36,6 @@ Limits at intermediate weights are obtained by linear
   returned range supports the direction at every listed site, with the
   same positive-class weight at all of them. Changing the weight changes
   how the loss is weighted, not the class-conditional distributions.
-  No optimality outside the specified model menu is implied.
 }
 \examples{
 z <- data.frame(lower = 0, upper = 0)

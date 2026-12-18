@@ -11,7 +11,7 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-## One comparison, many tolerances
+## Switching thresholds
 
 Let $L_i$ denote the risk of trained rule $i$ and $m$ the smallest risk.
 The rule chooses R if $L_R$ is within tolerance $d$ of that minimum,
@@ -57,7 +57,7 @@ E condition.
 Each threshold range is marginal. Their Cartesian product may include
 pairs that no single risk vector attains.
 
-## Run the argument for retention
+## Checking the retention argument
 
 The proof for B can be executed as written. Add the edges into B, close
 the paths again and ask whether R can still exceed the tolerance. The

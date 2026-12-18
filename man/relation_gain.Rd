@@ -17,7 +17,10 @@ relation_gain(
 Give one row per site and context. The lower and upper limits concern
 Brier gain, computed as loss without the block less loss with it.}
 
-\item{margin}{Non-negative loss improvement required for inclusion.}
+\item{margin}{Non-negative tolerance: the largest increase in loss
+accepted in exchange for a simpler rule. The block is supported in a
+context when the lower limit of its gain exceeds the tolerance at
+every site.}
 
 \item{sites, contexts}{Expected site and context identifiers. Pass these
 explicitly to check completeness against a predeclared study design.

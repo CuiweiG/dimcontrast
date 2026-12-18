@@ -43,7 +43,6 @@ scalar_check <- function(x, name, lower = 0, upper = Inf, int = FALSE) {
   as.numeric(x)
 }
 
-# The family error probability lies strictly between 0 and 1.
 alpha_check <- function(alpha) {
   if (!is.numeric(alpha) || length(alpha) != 1L || !is.finite(alpha) ||
       alpha <= 0 || alpha >= 1) {
@@ -243,7 +242,7 @@ column_search <- function(choices, max_nodes) {
     suf[[j]] <- pmax(suf[[j + 1L]], apply(z[[j]], 1L, max))
     vals <- pmax(vals, z[[j]][, pick[j]])
   }
-  # The search keeps its running state in one local environment.
+  # walk() updates these fields in place.
   st <- new.env(parent = emptyenv())
   st$best <- min(vals)
   st$result <- pick
@@ -272,8 +271,11 @@ column_search <- function(choices, max_nodes) {
     }
     NULL
   }
-  # The recursion depth is limited only for safety. A rigorous upper limit
-  # is still reported when the reduced menu remains exceptionally long.
+  # Each population that keeps more than one column after paring adds one
+  # level of recursion to walk(). With more than 120 such populations the
+  # search is skipped as a guard against deep recursion; the bound at the
+  # root is then reported as the upper limit and the initial choice as the
+  # attained value.
   if (m - singletons > 120L) {
     st$unvisited <- min(pmax(current, suf[[start]]))
   } else {

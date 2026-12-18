@@ -33,8 +33,8 @@ and user-visible changes are recorded in NEWS.md.
 
 Individual medical data, fitted predictions and credentials must never
 appear in commits, issues, test fixtures or logs. Of the two workflows,
-one checks the package and the other builds a downloadable site; neither
-publishes a release.
+one checks the package and the other builds the pkgdown site, which it
+publishes to GitHub Pages from main; neither publishes a release.
 
 ## Checking a single archive across platforms
 
@@ -44,8 +44,9 @@ The matrix covers the current R release on Linux, Windows and macOS, plus
 R-devel and the previous release series on Linux. All suggested packages
 are required. The PDF and HTML reference manuals, examples, tests and the
 rebuilding of vignettes are checked, and HTML is validated with a recent
-HTML Tidy on Unix. The separate site workflow keeps the rendered pkgdown
-site as a build artefact and does not deploy a website.
+HTML Tidy on Unix. The separate site workflow builds the pkgdown site for
+every pull request and every push to main, keeps it as a build artefact
+for seven days and, on main, publishes it to GitHub Pages.
 
 To reproduce a run locally, copy the source archive and the dev folder
 into an empty directory. A complete R installation is needed, with Pandoc,
@@ -59,7 +60,8 @@ Rscript --vanilla dev/medical.R dimcontrast.Rcheck
 ```
 
 The log verifier fails on skipped tests, warnings and errors, and on any
-note other than the one reporting a new submission, which may also list
-the surnames cited in DESCRIPTION as possibly misspelled. Each job uploads
-00check.log, testthat.Rout, the session information and the source
-digest, and GitHub keeps them for seven days.
+note other than the incoming one. That note may flag a new submission, an
+update within a week of the last release, the development version number
+between releases and the surnames cited in DESCRIPTION as possibly
+misspelled. Each job uploads 00check.log, testthat.Rout, the session
+information and the source digest, and GitHub keeps them for seven days.

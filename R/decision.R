@@ -1,4 +1,5 @@
-# Cross-check numerical names and group-wise non-inferiority separately.
+# Recycle a single unnamed limit over the populations, or reorder a vector
+# with one named limit per population. Every limit must lie in [0, 1].
 expand_limit <- function(x, groups, name) {
   if (is.numeric(x) && length(x) == 1L && is.null(names(x))) {
     x <- stats::setNames(rep(x, length(groups)), groups)
@@ -11,6 +12,8 @@ expand_limit <- function(x, groups, name) {
   x[groups]
 }
 
+# Upper limit on each fixed candidate's score less the best score among
+# the candidates in against.
 fixed_limit <- function(region, rows, against) {
   out <- rep(-Inf, length(rows))
   for (c in against) {
@@ -80,7 +83,8 @@ fixed_limit <- function(region, rows, against) {
 #'   over the harm limits. The reference compared with itself is known to
 #'   meet a zero tolerance. Among qualifying models the rule prefers the
 #'   smallest upper score, then the smallest fixed upper gap, then input
-#'   order. The resulting choice need not be unique or clinically validated.
+#'   order. Several models may qualify; the \code{certified} column of
+#'   \code{candidates} marks each of them.
 #'   A compatible direction has not been ruled out. It may be unattainable if
 #'   the search stopped early or the region is itself a relaxation.
 #' @seealso \code{\link{paired_region}}, \code{\link{family_gap}}

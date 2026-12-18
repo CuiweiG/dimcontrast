@@ -1,5 +1,6 @@
-# An incoming check may flag the first submission and the surnames cited
-# in DESCRIPTION. Reject all other notes.
+# An incoming check may flag a new submission, an update within a week of
+# the last release, the version number of a development snapshot and the
+# surnames cited in DESCRIPTION. Reject all other notes.
 args <- commandArgs(trailingOnly = TRUE)
 stopifnot(length(args) == 1L)
 root <- args[[1L]]
@@ -18,9 +19,13 @@ if (identical(status, "Status: 1 NOTE")) {
   end <- min(which(seq_along(log) > i & startsWith(log, "* checking")))
   why <- trimws(log[seq.int(i + 1L, end - 1L)])
   why <- why[nzchar(why) & !startsWith(why, "Maintainer:")]
+  known <- c("New submission", "Possibly misspelled words in DESCRIPTION:")
   surname <- "^(Clopper|Ramdas|Waudby) \\([0-9:, ]+\\)$"
-  why <- why[why != "Possibly misspelled words in DESCRIPTION:" & !grepl(surname, why)]
-  if (!identical(why, "New submission")) stop("Unexpected incoming note; see 00check.log.")
+  snapshot <- "^Version contains large components \\([0-9.]+\\.9[0-9]{3}\\)$"
+  recent <- "^Days since last update: [0-6]$"
+  why <- why[!why %in% known & !grepl(surname, why) &
+               !grepl(snapshot, why) & !grepl(recent, why)]
+  if (length(why)) stop("Unexpected incoming note; see 00check.log.")
 } else if (!identical(status, "Status: OK")) {
   stop("R CMD check reported problems; see 00check.log.")
 }

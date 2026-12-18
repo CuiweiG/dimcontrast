@@ -55,7 +55,10 @@ width_frontier <- function(models, contrasts, reduced = "R", reference = "B",
 #'   name must denote the same fitted model at every site, and the outcome
 #'   definition, loss and class weights must be the same throughout. Use
 #'   jointly valid input intervals that account for all sites and contrasts.
-#' @param margin Non-negative gain required over both simpler rules.
+#' @param margin Non-negative tolerance: the largest increase in loss
+#'   accepted in exchange for a simpler rule. An expansion is supported
+#'   when the lower limit of its gain over both simpler rules exceeds the
+#'   tolerance at every site.
 #' @details The common threshold is the largest, over expansions, of the
 #'   smallest gain of that expansion over both simpler rules at all sites,
 #'   or zero if this is negative. The adaptive threshold allows a different
@@ -107,7 +110,9 @@ common_expansion <- function(frontiers, margin = 0.01) {
       setequal(first$fixed$model, ids) && ok(z$fixed) && ok(z$thresholds)
   }
   if (!all(vapply(frontiers, valid, logical(1)))) {
-    stop("Use valid frontiers with the same model menu.", call. = FALSE)
+    stop("Each element of frontiers must be a width_frontier() result ",
+         "with the same reduced rule, reference and expansions.",
+         call. = FALSE)
   }
   ids <- first$fixed$model
   limits <- function(key) {
