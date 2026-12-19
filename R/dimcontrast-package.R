@@ -51,15 +51,18 @@
 #' @section What the limits assume:
 #' Rows are independent evaluation units that took no part in fitting or
 #' tuning. Losses lie between zero and one. The positive-class weight,
-#' clusters, populations, the tolerance and the number of comparisons are
+#' clusters, populations, the number of comparisons and \code{alpha} are
 #' fixed before the outcomes are inspected, and the limits are conditional
 #' on the observed class labels. The default limits, called the betting
 #' method in the arguments, invert a fixed mixture of product tests and are
 #' valid under these conditions. This adapts the approach of Waudby-Smith and
 #' Ramdas (2024) to a fixed sample with unequal weights. The limits need
-#' neither a large sample nor identically distributed rows. Every
-#' conclusion is relative to the menu, the loss and the evaluation design,
-#' and none is evidence of clinical benefit.
+#' neither a large sample nor identically distributed rows; if the rows
+#' differ in distribution, the limits concern the weighted mean of their
+#' expected losses. The tolerance does not enter the limits. It is fixed in
+#' advance so that a decision answers a question posed before the outcomes
+#' were seen. Every conclusion is relative to the menu, the loss and the
+#' evaluation design, and none is evidence of clinical benefit.
 #'
 #' @references
 #' Waudby-Smith, I. and Ramdas, A. (2024). Estimating means of bounded

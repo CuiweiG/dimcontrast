@@ -1,8 +1,9 @@
 # Working on dimcontrast
 
 Work from the package root. The documentation was generated with R 4.5.3
-and roxygen2 7.3.3. The installed package imports only graphics, stats and
-utils; the tests and vignettes also use the suggested packages.
+and roxygen2 7.3.3. The installed package imports only graphics,
+grDevices, stats and utils; the tests and vignettes also use the
+suggested packages.
 Development further requires devtools, roxygen2 and Pandoc, and pkgdown
 for the website. The PDF reference manual needs a working TeX
 distribution.
@@ -33,8 +34,10 @@ and user-visible changes are recorded in NEWS.md.
 
 Individual medical data, fitted predictions and credentials must never
 appear in commits, issues, test fixtures or logs. Of the two workflows,
-one checks the package and the other builds the pkgdown site, which it
-publishes to GitHub Pages from main; neither publishes a release.
+one checks the package. The other builds the pkgdown site for every pull
+request and every push to main, keeps it as a build artefact for seven
+days and publishes it to GitHub Pages from main. Neither publishes a
+release.
 
 ## Checking a single archive across platforms
 
@@ -44,9 +47,7 @@ The matrix covers the current R release on Linux, Windows and macOS, plus
 R-devel and the previous release series on Linux. All suggested packages
 are required. The PDF and HTML reference manuals, examples, tests and the
 rebuilding of vignettes are checked, and HTML is validated with a recent
-HTML Tidy on Unix. The separate site workflow builds the pkgdown site for
-every pull request and every push to main, keeps it as a build artefact
-for seven days and, on main, publishes it to GitHub Pages.
+HTML Tidy on Unix.
 
 To reproduce a run locally, copy the source archive and the dev folder
 into an empty directory. A complete R installation is needed, with Pandoc,

@@ -7,6 +7,5 @@ authors:
     family-names: Gao
     email: 48gaocuiwei@gmail.com
 version: "0.10.1"
-date-released: "2026-12-18"
 license: MIT
 repository-code: "https://github.com/CuiweiG/dimcontrast"

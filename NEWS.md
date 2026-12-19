@@ -12,6 +12,10 @@
   share when it rejects them.
 * `margin` is described in the same words wherever it is a tolerance, and
   the package help page defines the menu of candidates.
+* The package help page and the introductory vignette no longer list the
+  tolerance among the conditions for the confidence limits, which do not
+  depend on it, and add `alpha` to those conditions. They also state what
+  the limits concern when units differ in distribution.
 
 # dimcontrast 0.10.1
 

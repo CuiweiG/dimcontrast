@@ -1,15 +1,18 @@
 # dimcontrast <img src="man/figures/logo.png" align="right" height="139" alt="" />
 
 <!-- badges: start -->
-[![R-CMD-check](https://github.com/CuiweiG/dimcontrast/actions/workflows/check.yaml/badge.svg)](https://github.com/CuiweiG/dimcontrast/actions/workflows/check.yaml)
+[![Package checks](https://github.com/CuiweiG/dimcontrast/actions/workflows/check.yaml/badge.svg)](https://github.com/CuiweiG/dimcontrast/actions/workflows/check.yaml)
 <!-- badges: end -->
 
 **dimcontrast** uses held-out data to decide whether a prediction rule
-should use fewer features, keep its current features or use more. It
-compares frozen scores on the same evaluation records, attaches
-simultaneous confidence limits that hold at the sample size in hand and
-reports every direction (reduce, retain or expand) that the limits still
-allow. If more than one direction remains, the decision is withheld.
+for a binary outcome should use fewer features, keep its current features
+or use more; the number of features a rule uses is its width. It compares
+the class-weighted Brier losses of frozen scores on the same evaluation
+records and attaches simultaneous confidence limits that hold at the
+sample size in hand. The limits adapt the betting method of Waudby-Smith
+and Ramdas (2024). The package then reports every direction (reduce,
+retain or expand) that the limits still allow. If more than one direction
+remains, the decision is withheld.
 
 ## Decisions and coverage in repeated samples
 
@@ -20,30 +23,35 @@ population, 2,000 at each size. The example compares a reference rule with
 two inputs, a reduction to one input and two expansions, which add either
 the product of the two inputs or two inputs unrelated to the outcome. In
 the population the expansion with the product lowers the loss by 0.013
-against the better of the reduction and the reference. That is more than
-the tolerance of 0.01, so expanding is correct. A choice made from the
-observed losses alone, taking the simplest rule within the tolerance of
-the smallest loss, pointed the wrong way in 31% of samples of 250 records
-and in 16% of samples of 1,000. `compare_widths()` chose a wrong direction
-in none of the 18,000 samples, against a bound of 5% marked by the dashed
-line. Panel b counts the samples in which it withheld the decision because
-the limits still allowed more than one direction: every sample of up to
-500 records and 36% of samples of 16,000. It chose expansion in the other
-64% of samples of 16,000 records and in 98% of samples of 32,000.
+against the better of the reduction and the reference. The tolerance
+(`margin`), the largest increase in loss accepted in exchange for a
+simpler rule, is 0.01, so expanding is correct, but only by 0.003, which
+makes this a hard example. A choice made from the observed losses alone,
+taking the simplest rule within the tolerance of the smallest loss,
+pointed the wrong way in 31% of samples of 250 records and in 16% of
+samples of 1,000. `compare_widths()` chose a wrong direction in none of
+the 18,000 samples, against a bound of 5% marked by the dashed line; a
+withheld decision does not count as wrong. Panel b counts the samples in
+which it withheld the decision because the limits still allowed more than
+one direction: every sample of up to 500 records and 36% of samples of
+16,000. It chose expansion in the other 64% of samples of 16,000 records
+and in 98% of samples of 32,000.
 
 <img src="man/figures/README-coverage.png" width="100%" alt="Two line charts. c: share of the same samples in which the limits cover all five true contrasts at once: near 100% for the betting limits, 96% to 97% for normal-theory limits with a Bonferroni correction and 82% to 85% for unadjusted normal-theory limits; a dashed line marks the nominal 95%. d: coverage of the true gain against the number of positive records; the betting limits stay near 100%, while normal-theory limits cover 64% at 10 and come near the nominal 95% only from 160." />
 
-Separate 95% intervals do not hold jointly. In panel c, normal-theory
-intervals, one per contrast, covered all five true contrasts at once in
-only 82% to 85% of the same samples; with a Bonferroni correction (Dunn,
-1961) they reached the nominal level in this example. Panel d takes a
-single contrast whose gain rests on one positive record in ten, the hard
-case from `vignette("dimcontrast")`. There the normal-theory interval
-covered the true gain in 64% of samples with 10 positive records, against
-a nominal 95%. The betting limits, adapted from Waudby-Smith and Ramdas
-(2024), kept their level at every size in both simulations, at the cost
-of a mean width 1.7 to 4.5 times that of the normal-theory intervals in
-panel d.
+Separate 95% intervals do not hold jointly. The five contrasts set the
+reduction against the reference and each expansion against both simpler
+rules. In panel c, normal-theory intervals, one per contrast, covered all
+five at once in only 82% to 85% of the same samples; with a Bonferroni
+correction (Dunn, 1961) they reached the nominal level in this example.
+Panel d takes a single contrast in which the candidate improves on the
+reference for only about one positive record in ten, the hard case from
+`vignette("dimcontrast")`. There the normal-theory interval covered the
+true gain in 64% of samples with 10 positive records, against a nominal
+95%. The betting limits kept their level at every size in both
+simulations. Coverage near 100% means that they are conservative here,
+and in panel d they were on average 1.7 to 4.5 times as long as the
+normal-theory intervals.
 
 Panels a to d use simulated data only. The four rules are logistic
 regressions fitted once to 4,000 training records and then held fixed.
@@ -71,11 +79,7 @@ stored beside it in `dev/`.
 
 ## Installation
 
-```r
-install.packages("dimcontrast")
-```
-
-The development version is on GitHub.
+The package is not yet on CRAN. Install it from GitHub:
 
 ```r
 # install.packages("remotes")
@@ -97,12 +101,12 @@ plot(out)
 `y` holds the held-out outcomes, coded 0 and 1, and `p_small`,
 `p_current` and `p_rich` the predicted probabilities of the three rules
 for the same records, in the same order. `expanded` takes a matrix with
-one named column per expansion. `margin` is the largest increase in loss
-accepted in exchange for a simpler rule; fix it before looking at the
-outcomes. Printing the result shows the decision, the directions still
-compatible and the two switching tolerances with simultaneous limits. The
-plot shows the range of tolerances over which each direction remains
-compatible.
+one named column per expansion. `margin` is the tolerance, the largest
+increase in loss accepted in exchange for a simpler rule; fix it before
+looking at the outcomes. Printing the result shows the decision, the
+directions still compatible and the two switching tolerances with
+simultaneous limits. The plot shows the range of tolerances over which
+each direction remains compatible.
 
 ## A first comparison
 
@@ -155,15 +159,16 @@ out
 #>  reduction   0.0303 0.0219 0.0385
 ```
 
-The rule prefers the simplest adequate score: reduce if the loss of the
-reduced score is within the tolerance of the smallest loss, otherwise
-retain the reference if its loss is, otherwise expand. Here the expansion
-with the product term has the smallest observed loss. The expansion
-threshold, the advantage of the best expansion over the better of the two
-simpler rules, is estimated at 0.012 with limits from 0.0064 to 0.018. At
-a tolerance of 0.01 both retaining and expanding therefore remain
-compatible, and the decision is withheld. At 0.005 the same data support
-expansion.
+`compare_widths()` prefers the simplest adequate rule: it reduces if the
+loss of the reduced rule is within the tolerance of the smallest loss,
+otherwise retains the reference if its loss is, and otherwise expands.
+Here the expansion with the product term has the smallest observed loss.
+The expansion threshold, the advantage of the best expansion over the
+better of the two simpler rules, is estimated at 0.012 with limits from
+0.0064 to 0.018. At a tolerance of 0.01 both retaining and expanding
+therefore remain compatible, and the decision is withheld. Had the
+tolerance been fixed at 0.005 beforehand, the same data would have
+supported expansion.
 
 `plot(out)` shows the answer at every tolerance at once:
 
@@ -180,18 +185,26 @@ reads "withhold". The diamonds mark the observed switching tolerances,
 * Evaluation units are independent, and none was used to fit or tune a
   rule.
 * Losses lie between zero and one.
-* The positive-class weight, clusters, the tolerance and the number of
-  comparisons are fixed before the evaluation outcomes are seen. The
-  limits are conditional on the observed class labels.
+* The positive-class weight, clusters, the number of comparisons and the
+  family error probability are fixed before the evaluation outcomes are
+  seen. The limits are conditional on the observed class labels.
 
 Under these conditions all contrasts lie inside their limits at once with
 probability at least one minus the family error probability. No
-large-sample approximation is involved, and units need not share a
-distribution. The construction adapts the betting approach of
+large-sample approximation is involved. Units need not share a
+distribution; if they do not, the limits concern the weighted mean of
+their expected losses. The construction adapts the betting approach of
 Waudby-Smith and Ramdas (2024) to a fixed sample with unequal weights.
-The limits are wider than normal-theory intervals, and with a few hundred
-records the decision will usually be withheld because they cannot yet
-separate the directions.
+
+The tolerance does not enter the limits. Every decision that `plot(out)`
+shows rests on the same confidence event, so reading all tolerances costs
+nothing in error probability; the tolerance is still fixed in advance so
+that the reported decision answers a question posed before the outcomes
+were seen. The limits are wider than normal-theory intervals, so a unique
+decision needs switching tolerances well away from the chosen one, many
+records or both. In the example above, where the true expansion
+threshold exceeds the tolerance by only 0.003, the decision was still
+withheld in 79% of samples of 8,000 records.
 
 ## Functions by question
 
@@ -219,35 +232,50 @@ loss, with equal class weights by default.
 ## Related packages
 
 [MCS](https://CRAN.R-project.org/package=MCS) implements the model
-confidence set of Hansen, Lunde and Nason (2011) with bootstrap tests of
-equal predictive ability.
-[seqcomp](https://CRAN.R-project.org/package=seqcomp) and
-[seqbench](https://CRAN.R-project.org/package=seqbench) compare forecasters
-or algorithms sequentially with anytime-valid confidence sequences.
-**dimcontrast** instead takes a fixed evaluation sample and candidates
-ordered by width, and reports the directions that remain compatible and
-the tolerances at which each holds.
+confidence set of Hansen, Lunde and Nason (2011), a set that contains the
+best model with a given probability, built from bootstrap tests of equal
+predictive ability.
+[seqcomp](https://CRAN.R-project.org/package=seqcomp) compares
+probabilistic forecasters sequentially with anytime-valid confidence
+sequences, and [seqbench](https://CRAN.R-project.org/package=seqbench)
+does the same for algorithms on paired losses, declaring superiority or
+equivalence within a practical-equivalence margin. **dimcontrast** asks a
+narrower question of one evaluation sample: with candidates ordered by
+width, which of reduce, retain and expand remain compatible, and at which
+tolerances each holds. Unlike the bootstrap tests of MCS, its limits need
+no large-sample approximation, and unlike confidence sequences they are
+built for a sample of fixed size.
 
 ## Vignettes
 
-* `vignette("dimcontrast")` is the introduction.
-* `vignette("medical-widths")` works through aggregate results from
-  hospital and survey data. It needs no download; the sources are listed
-  under Data sources below.
-* `vignette("directions")` compares families of candidates across
-  populations.
-* `vignette("tolerance")` and `vignette("replacement")` give the
-  mathematics behind the tolerance ranges and the mixture bounds.
+The vignettes are also on the
+[website](https://cuiweig.github.io/dimcontrast/articles/). An
+installation from GitHub builds them only when `build_vignettes = TRUE`
+is passed to `remotes::install_github()`.
+
+* [`vignette("dimcontrast")`](https://cuiweig.github.io/dimcontrast/articles/dimcontrast.html)
+  is the introduction.
+* [`vignette("medical-widths")`](https://cuiweig.github.io/dimcontrast/articles/medical-widths.html)
+  works through aggregate results from hospital and survey data. It needs
+  no download; the sources are listed under Data sources below.
+* [`vignette("directions")`](https://cuiweig.github.io/dimcontrast/articles/directions.html)
+  compares families of candidates across populations.
+* [`vignette("tolerance")`](https://cuiweig.github.io/dimcontrast/articles/tolerance.html)
+  and [`vignette("replacement")`](https://cuiweig.github.io/dimcontrast/articles/replacement.html)
+  give the mathematics behind the tolerance ranges and the mixture bounds.
 
 ## Before analysing a medical study
 
 The target is conditional on the supplied rules and the named
-populations. The evaluation outcomes must play no part in tuning. Beats,
-visits or cells from one person are not independent units; pass the person
-as `cluster` instead. A stratified case-control sample measures the loss
-under the stated class weights and says nothing about calibration at
-another prevalence. A decision from this package is a statistical
-statement under the conditions above, not evidence of clinical benefit.
+populations. The evaluation outcomes must play no part in tuning.
+Heartbeats, visits or cells from one person are not independent units.
+`compare_widths()` accepts the person as `cluster`, and `paired_region()`
+expects losses averaged within each person; `prediction_gain()` does not
+handle repeated observations. A stratified case-control sample measures
+the loss under the stated class weights and says nothing about
+calibration at another prevalence. A decision from this package is a
+statistical statement under the conditions above, not evidence of
+clinical benefit.
 
 ## Data sources
 

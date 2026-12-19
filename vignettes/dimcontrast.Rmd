@@ -131,15 +131,17 @@ The limits are valid under the following conditions.
 * The evaluation units are independent of one another.
 * The rules were fitted and tuned without these units.
 * Losses lie between zero and one, as squared errors of probabilities do.
-* The positive-class weight, clusters, the tolerance and the number of
-  comparisons were fixed in advance.
+* The positive-class weight, clusters, the number of comparisons and
+  $\alpha$ were fixed in advance.
 
 Under these conditions all contrasts lie inside their limits at once with
 probability at least $1-\alpha$. The statement holds at the sample size in
-hand. It does not rely on a normal approximation, and the units need not
-share a distribution. The weight of each record depends on the number of
+hand and does not rely on a normal approximation. The units need not share
+a distribution; if they do not, the limits concern the weighted mean of
+their expected losses. The weight of each record depends on the number of
 records in its class, so the limits are conditional on the observed class
-labels.
+labels. The tolerance does not enter the limits at all; it is fixed in
+advance for the reason given in the previous section.
 
 Each limit inverts a test. Take a candidate value $\mu$ for a contrast
 with paired differences $x_i$, rescaled by their weights. For each
@@ -206,9 +208,12 @@ call.
 Precise answers need large samples. With 4,000 records the limits above
 span about 0.012 for the contrast between the product expansion and the
 reference. A unique decision at 0.01 is then reached only when 0.01 lies
-outside the limits of both switching tolerances. With a few hundred
-records the decision will usually be withheld. The frontier and the plot
-show how far the data are from settling the question.
+outside the limits of both switching tolerances, which fails here because
+the estimated expansion threshold lies close to 0.01. With a few hundred
+records the limits are several times as wide, and only switching
+tolerances far from the chosen tolerance give a unique decision. The
+frontier and the plot show how far the data are from settling the
+question.
 
 ## Repeated measurements
 
