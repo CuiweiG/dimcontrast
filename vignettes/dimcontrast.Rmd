@@ -295,5 +295,5 @@ ordered pairs are covered together.
 ## Reference
 
 Waudby-Smith, I. and Ramdas, A. (2024). Estimating means of bounded random
-variables by betting. *Journal of the Royal Statistical Society Series B*,
-86, 1--27. <https://doi.org/10.1093/jrsssb/qkad009>
+variables by betting. *Journal of the Royal Statistical Society Series B:
+Statistical Methodology*, 86, 1--27. <https://doi.org/10.1093/jrsssb/qkad009>
