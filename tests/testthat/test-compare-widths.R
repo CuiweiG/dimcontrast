@@ -186,6 +186,9 @@ test_that("the plot method draws on any device and returns its input", {
   expect_false(seen$visible)
   expect_identical(seen$value, x)
   expect_silent(plot(x, xlim = c(0, .5), main = "Check", xlab = "d"))
+  expect_silent(plot(x, main = NULL))
+  expect_silent(plot(x, main = "Check", cex.main = 1.5, col.main = "grey40",
+                     font.main = 1, family = "serif"))
   sure <- compare_widths(rep(0:1, 2000), rep(1:0, 2000), rep(0:1, 2000),
                          cbind(U = rep(0:1, 2000)))
   expect_identical(sure$decision, "retain")

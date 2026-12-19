@@ -271,7 +271,13 @@ plot.width_comparison <- function(x, xlim = NULL,
                ylab = "", xlab = "Tolerance on the loss scale",
                main = "Compatible directions by tolerance")
   base[names(given)] <- given
+  # The title is drawn below, flush with the left end of the axis.
+  main <- base$main
+  base$main <- NULL
   do.call(graphics::plot.default, base)
+  style <- base[intersect(names(base),
+                          c("cex.main", "col.main", "font.main", "family"))]
+  do.call(graphics::title, c(list(main = main, adj = 0), style))
   usr <- graphics::par("usr")
   ticks <- graphics::axTicks(1L)
   graphics::segments(ticks, usr[3L], ticks, 3.4, col = "#E5E5E5", lwd = 0.8)
@@ -300,9 +306,10 @@ plot.width_comparison <- function(x, xlim = NULL,
           (x$margin + r) / 2
       }
     }
-    graphics::text(at, 3.67, lab, cex = 0.8, col = ink)
+    # An explicit vertical adjustment puts every word on the same baseline.
+    graphics::text(at, 3.67, lab, adj = c(0.5, 0.5), cex = 0.8, col = ink)
   }
-  tip <- 0.015 * diff(usr[1:2])
+  tip <- 0.012 * diff(usr[1:2])
   bars <- bar_extents(iv, usr[1L], usr[2L])
   for (j in seq_len(nrow(bars))) {
     i <- bars$row[j]
@@ -312,22 +319,22 @@ plot.width_comparison <- function(x, xlim = NULL,
     if (bars$open_left[j]) left <- min(left + tip, right)
     if (bars$open_right[j]) right <- max(right - tip, left)
     if (right > left) {
-      graphics::rect(left, y - 0.17, right, y + 0.17, col = col[i],
+      graphics::rect(left, y - 0.13, right, y + 0.13, col = col[i],
                      border = NA)
     }
     if (bars$open_left[j]) {
-      graphics::polygon(c(left, usr[1L], left), y + c(-0.25, 0, 0.25),
+      graphics::polygon(c(left, usr[1L], left), y + c(-0.2, 0, 0.2),
                         col = col[i], border = NA)
     }
     if (bars$open_right[j]) {
-      graphics::polygon(c(right, usr[2L], right), y + c(-0.25, 0, 0.25),
+      graphics::polygon(c(right, usr[2L], right), y + c(-0.2, 0, 0.2),
                         col = col[i], border = NA)
     }
   }
   if (usr[1L] <= x$margin && x$margin <= usr[2L]) {
     graphics::segments(x$margin, usr[3L], x$margin, 3.9, lty = 2, col = ink)
     graphics::text(x$margin, 3.93, paste("tolerance", format(x$margin)),
-                   adj = c(0.5, 0), cex = 0.75, col = ink, xpd = NA)
+                   adj = c(0.5, 0), cex = 0.8, col = ink, xpd = NA)
   }
   graphics::points(unname(x$thresholds[c("reduction", "expansion")]),
                    c(2.5, 1.5), pch = 23, bg = ink, col = "white", cex = 1.2)

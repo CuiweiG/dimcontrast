@@ -13,7 +13,7 @@ allow. If more than one direction remains, the decision is withheld.
 
 ## Decisions and coverage in repeated samples
 
-<img src="man/figures/README-evidence.png" width="100%" alt="Two line charts. a: share of 2,000 simulated samples per size, from 250 to 64,000 records, in which the observed losses pick the wrong direction (31% at 250, none from 16,000), in which compare_widths() picks the wrong direction (never) and in which it withholds the decision (always up to 500 records). b: coverage of the true gain against the number of positive records; the betting limits stay near 100%, while normal-theory limits cover 64% at 10 and come near 95% only from 160." />
+<img src="man/figures/README-decisions.png" width="100%" alt="Two line charts. a: share of 2,000 simulated samples per size, from 250 to 64,000 records, in which the chosen direction is wrong: 31% at 250 records and none from 16,000 for a choice from the observed losses alone, none at any size for compare_widths(); a dashed line marks the 5% error bound. b: share of the same samples in which compare_widths() withholds the decision: all of them up to 500 records, 36% at 16,000 and none at 64,000." />
 
 Panel a repeats the example below on new evaluation samples from the same
 population, 2,000 at each size. The example compares a reference rule with
@@ -26,20 +26,23 @@ observed losses alone, taking the simplest rule within the tolerance of
 the smallest loss, pointed the wrong way in 31% of samples of 250 records
 and in 16% of samples of 1,000. `compare_widths()` chose a wrong direction
 in none of the 18,000 samples, against a bound of 5% marked by the dashed
-line. It withheld the decision while the limits still allowed more than
-one direction, and it chose expansion in 64% of samples of 16,000 records
-and in 98% of samples of 32,000.
+line. Panel b counts the samples in which it withheld the decision because
+the limits still allowed more than one direction: every sample of up to
+500 records and 36% of samples of 16,000. It chose expansion in the other
+64% of samples of 16,000 records and in 98% of samples of 32,000.
 
-Separate 95% intervals do not hold jointly. Normal-theory intervals, one
-per contrast, covered all five true contrasts at once in only 82% to 85%
-of the same samples; with a Bonferroni correction they reached the
-nominal level in this example. Panel b takes a single contrast whose gain
-rests on one positive record in ten, the hard case from
-`vignette("dimcontrast")`. There the normal-theory interval covered the
-true gain in 64% of samples with 10 positive records, against a nominal
-95%. The betting limits kept their level at every size in both
+<img src="man/figures/README-coverage.png" width="100%" alt="Two line charts. c: share of the same samples in which the limits cover all five true contrasts at once: near 100% for the betting limits, 96% to 97% for normal-theory limits with a Bonferroni correction and 82% to 85% for unadjusted normal-theory limits; a dashed line marks the nominal 95%. d: coverage of the true gain against the number of positive records; the betting limits stay near 100%, while normal-theory limits cover 64% at 10 and come near the nominal 95% only from 160." />
+
+Separate 95% intervals do not hold jointly. In panel c, normal-theory
+intervals, one per contrast, covered all five true contrasts at once in
+only 82% to 85% of the same samples; with a Bonferroni correction they
+reached the nominal level in this example. Panel d takes a single
+contrast whose gain rests on one positive record in ten, the hard case
+from `vignette("dimcontrast")`. There the normal-theory interval covered
+the true gain in 64% of samples with 10 positive records, against a
+nominal 95%. The betting limits kept their level at every size in both
 simulations, at the cost of being 1.7 to 4.5 times as wide as the
-normal-theory intervals in panel b. The simulation is in
+normal-theory intervals in panel d. The simulation is in
 [`dev/figures.R`](https://github.com/CuiweiG/dimcontrast/blob/main/dev/figures.R);
 its counts and the population losses are in the same folder.
 

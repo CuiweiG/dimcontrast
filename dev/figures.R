@@ -64,8 +64,11 @@ example <- compare_widths(test$y, reduced = s[, "R"], reference = s[, "B"],
                           margin = tolerance)
 print(example)
 
-ragg::agg_png("man/figures/README-frontier.png", width = 180, height = 84,
-              units = "mm", res = 200, pointsize = 9.5)
+# Margins and text sizes match the figures drawn at the end of the script.
+ragg::agg_png("man/figures/README-frontier.png", width = 180, height = 70,
+              units = "mm", res = 300, pointsize = 10)
+graphics::par(mar = c(2.8, 4.6, 2.4, 1.1), mgp = c(1.6, 0.5, 0), tcl = -0.3,
+              cex.main = 0.95, cex.axis = 0.8, cex.lab = 0.85)
 plot(example)
 invisible(dev.off())
 
@@ -210,9 +213,13 @@ write_table(coverage, "dev/figures-sparse.csv")
 print(results, row.names = FALSE)
 print(coverage, row.names = FALSE)
 
-# Figure ------------------------------------------------------------------
-# From here on only the three tables are needed, so the figure can be
-# redrawn without the simulation once the packages above are loaded.
+# Figures -----------------------------------------------------------------
+# From here on only the three tables are needed, so the figures can be
+# redrawn without the simulation once the packages above are loaded. Both
+# figures are 180 mm wide with two panels each, and the text is sized to
+# be read at the width of a README page. Blue stands for dimcontrast in
+# every panel, vermillion for the usual alternative and grey for the same
+# alternative with a Bonferroni correction.
 truth <- utils::read.csv("dev/figures-truth.csv")
 results <- utils::read.csv("dev/figures-example.csv")
 coverage <- utils::read.csv("dev/figures-sparse.csv")
@@ -241,83 +248,139 @@ long <- function(d, x, columns, labels) {
   out$series <- factor(out$series, levels = labels)
   cbind(out, wilson(out$count, out$n))
 }
-ink <- "grey20"
+ours <- "#0072B2"
+usual <- "#D55E00"
+corrected <- "#8C8C8C"
+ink <- "grey15"
 theme_fig <- theme_minimal(base_size = 8.5, base_family = "Arial") +
   theme(
     panel.grid.minor = element_blank(),
-    panel.grid.major = element_line(linewidth = 0.3, colour = "grey91"),
-    axis.ticks.x = element_line(linewidth = 0.3, colour = "grey40"),
-    axis.text = element_text(colour = "grey30", size = 7.5),
-    axis.title = element_text(colour = ink, size = 8),
-    plot.title = element_text(face = "bold", size = 9, colour = "grey10"),
-    plot.subtitle = element_text(size = 7.5, colour = "grey35",
-                                 margin = margin(b = 6)),
+    panel.grid.major.x = element_blank(),
+    panel.grid.major.y = element_line(linewidth = 0.3, colour = "grey90"),
+    axis.line.x = element_line(linewidth = 0.35, colour = "grey30"),
+    axis.ticks.x = element_line(linewidth = 0.35, colour = "grey30"),
+    axis.ticks.length.x = unit(1.2, "mm"),
+    axis.text = element_text(colour = "grey30", size = 8),
+    axis.text.x = element_text(margin = margin(t = 2)),
+    axis.title = element_text(colour = ink, size = 8.5),
+    axis.title.x = element_text(margin = margin(t = 5)),
+    axis.title.y = element_text(margin = margin(r = 4)),
+    plot.title = element_text(face = "bold", size = 9.5, colour = "black",
+                              margin = margin(b = 2)),
+    plot.subtitle = element_text(size = 8, colour = "grey35",
+                                 margin = margin(b = 7)),
     plot.title.position = "panel",
-    plot.tag = element_text(face = "bold", size = 10),
+    plot.tag = element_text(face = "bold", size = 11),
     legend.position = "none",
-    plot.margin = margin(4, 8, 2, 4)
+    plot.margin = margin(4, 12, 3, 3)
   )
-label <- function(x, y, text, hjust = 0) {
-  annotate("text", x = x, y = y, label = text, hjust = hjust, size = 2.7,
-           colour = ink, family = "Arial")
+# Each line is named next to it, so the panels need no legend.
+label <- function(x, y, text, hjust = 0, face = "plain") {
+  annotate("text", x = x, y = y, label = text, hjust = hjust,
+           size = 8.5 / .pt, colour = ink, family = "Arial",
+           fontface = face)
+}
+# A white ring keeps overlapping points apart.
+marks <- function(values) {
+  list(
+    geom_ribbon(aes(ymin = lower, ymax = upper), colour = NA, alpha = 0.2),
+    geom_line(linewidth = 0.75),
+    geom_point(shape = 21, size = 2.2, stroke = 0.45, colour = "white"),
+    scale_colour_manual(values = values),
+    scale_fill_manual(values = values)
+  )
+}
+dashed <- function(y) {
+  geom_hline(yintercept = y, linetype = "22", linewidth = 0.4,
+             colour = "grey40")
+}
+# Panels a to c share this axis. The room on the left holds labels, and
+# fixed limits keep labels from stretching the scale.
+records_axis <- scale_x_log10(breaks = 250 * 4^(0:4),
+                              labels = scales::label_comma(),
+                              expand = expansion(mult = c(0.16, 0.04)))
+records <- "Records in the evaluation sample"
+share_axis <- function(breaks, bottom = 0.02, top = 0.03) {
+  scale_y_continuous(breaks = breaks, labels = scales::label_percent(),
+                     expand = expansion(mult = c(bottom, top)))
 }
 
-decisions <- long(results, "records",
-                  c("point_wrong", "compare_wrong", "compare_withheld"),
-                  c("point", "wrong", "withheld"))
-fig_a <- ggplot(decisions, aes(x, estimate, colour = series, fill = series)) +
-  geom_hline(yintercept = 0.05, linetype = "22", linewidth = 0.4,
-             colour = "grey45") +
-  geom_ribbon(aes(ymin = lower, ymax = upper), colour = NA, alpha = 0.18) +
-  geom_line(linewidth = 0.7) +
-  geom_point(size = 1.3) +
-  label(330, 0.39, "observed losses alone:\nwrong direction") +
-  label(330, 0.855, "compare_widths():\ndecision withheld") +
-  label(330, -0.06, "compare_widths(): wrong direction") +
-  label(3500, 0.085, "5% error bound") +
-  scale_x_log10(breaks = 250 * 4^(0:4), labels = scales::label_comma()) +
-  scale_y_continuous(limits = c(-0.1, 1), breaks = seq(0, 1, 0.25),
-                     labels = scales::label_percent(),
-                     expand = expansion(mult = c(0, 0.02))) +
-  scale_colour_manual(values = c("#D55E00", "#0072B2", "#56B4E9")) +
-  scale_fill_manual(values = c("#D55E00", "#0072B2", "#56B4E9")) +
-  labs(title = "Wrong and withheld decisions",
-       subtitle = paste0("The correct direction is to ", direction, "; ",
-                         format(results$replicates[1], big.mark = ","),
-                         " samples per size"),
-       x = "Records in the evaluation sample (log scale)",
+wrong <- long(results, "records", c("point_wrong", "compare_wrong"),
+              c("point", "compare"))
+fig_a <- ggplot(wrong, aes(x, estimate, colour = series, fill = series)) +
+  dashed(0.05) +
+  marks(c(usual, ours)) +
+  label(290, 0.323, "31%", face = "bold") +
+  label(640, 0.24, "observed losses alone") +
+  label(112, 0.024, "compare_widths()") +
+  label(80000, 0.067, "5% error bound", hjust = 1) +
+  records_axis +
+  share_axis(seq(0, 0.3, 0.1)) +
+  coord_cartesian(xlim = c(250, 64000), ylim = c(0, 0.33)) +
+  labs(title = "Wrong direction chosen",
+       subtitle = paste("Correct direction:", direction),
+       x = records, y = "Share of samples") +
+  theme_fig
+
+withheld <- long(results, "records", "compare_withheld", "compare")
+fig_b <- ggplot(withheld, aes(x, estimate, colour = series, fill = series)) +
+  marks(ours) +
+  label(112, 0.88, "compare_widths()") +
+  records_axis +
+  share_axis(seq(0, 1, 0.25)) +
+  coord_cartesian(xlim = c(250, 64000), ylim = c(0, 1)) +
+  labs(title = "Decision withheld",
+       subtitle = "Several directions still compatible",
+       x = records, y = "Share of samples") +
+  theme_fig
+
+joint <- long(results, "records",
+              c("cover_betting", "cover_normal_adjusted",
+                "cover_normal_unadjusted"),
+              c("betting", "bonferroni", "unadjusted"))
+fig_c <- ggplot(joint, aes(x, estimate, colour = series, fill = series)) +
+  dashed(0.95) +
+  marks(c(ours, corrected, usual)) +
+  label(112, 1.016, "betting limits (dimcontrast)") +
+  label(112, 0.982, "normal-theory, Bonferroni") +
+  label(80000, 0.938, "nominal 95%", hjust = 1) +
+  label(112, 0.876, "normal-theory, unadjusted") +
+  records_axis +
+  share_axis(seq(0.8, 1, 0.05), bottom = 0.03, top = 0.12) +
+  coord_cartesian(xlim = c(250, 64000), ylim = c(0.8, 1)) +
+  labs(title = "All five contrasts covered at once",
+       subtitle = "Same samples as panels a and b",
+       x = records, y = "Share of samples") +
+  theme_fig
+
+cover <- long(coverage, "positives", c("cover_betting", "cover_normal"),
+              c("betting", "normal"))
+fig_d <- ggplot(cover, aes(x, estimate, colour = series, fill = series)) +
+  dashed(0.95) +
+  marks(c(ours, usual)) +
+  label(9.4, 1.022, "betting limits (dimcontrast)") +
+  label(9.4, 0.972, "nominal 95%") +
+  label(11.2, 0.632, "64%", face = "bold") +
+  label(24, 0.845, "normal-theory limits") +
+  scale_x_log10(breaks = 10 * 2^(0:6)) +
+  share_axis(seq(0.6, 1, 0.1), bottom = 0.03, top = 0.1) +
+  coord_cartesian(xlim = c(10, 640), ylim = c(0.6, 1)) +
+  labs(title = "Coverage of the true gain",
+       subtitle = "Gain from one positive record in ten",
+       x = "Positive records, ten negatives each",
        y = "Share of samples") +
   theme_fig
 
-limits_cover <- long(coverage, "positives", c("cover_betting", "cover_normal"),
-                     c("betting", "normal"))
-fig_b <- ggplot(limits_cover, aes(x, estimate, colour = series,
-                                  fill = series)) +
-  geom_hline(yintercept = 0.95, linetype = "22", linewidth = 0.4,
-             colour = "grey45") +
-  geom_ribbon(aes(ymin = lower, ymax = upper), colour = NA, alpha = 0.18) +
-  geom_line(linewidth = 0.7) +
-  geom_point(size = 1.3) +
-  label(640, 0.982, "betting limits (dimcontrast)", hjust = 1) +
-  label(13, 0.635, "normal-theory limits") +
-  label(10, 0.967, "nominal 95%") +
-  scale_x_log10(breaks = 10 * 2^(0:6)) +
-  scale_y_continuous(limits = c(0.6, 1), breaks = seq(0.6, 1, 0.1),
-                     labels = scales::label_percent(),
-                     expand = expansion(mult = c(0.01, 0.02))) +
-  scale_colour_manual(values = c("#0072B2", "#E69F00")) +
-  scale_fill_manual(values = c("#0072B2", "#E69F00")) +
-  labs(title = "Coverage of the true gain",
-       subtitle = "One contrast whose gain rests on one positive record in ten",
-       x = "Positive records, ten negatives per positive (log scale)",
-       y = "Share of samples covering the gain") +
-  theme_fig
-
 # Panel letters follow this map, so they cannot renumber silently.
-fig_number_map <- c(a = "decisions", b = "coverage")
-panels <- list(decisions = fig_a, coverage = fig_b)[fig_number_map]
-figure <- wrap_plots(panels, nrow = 1) +
-  plot_annotation(tag_levels = "a") &
-  theme(plot.tag = element_text(face = "bold", size = 10))
-ggsave("man/figures/README-evidence.png", figure, width = 180, height = 80,
-       units = "mm", dpi = 200, device = ragg::agg_png, bg = "white")
+fig_number_map <- c(a = "wrong", b = "withheld", c = "joint", d = "sparse")
+panels <- list(wrong = fig_a, withheld = fig_b, joint = fig_c,
+               sparse = fig_d)
+save_figure <- function(tags, file) {
+  figure <- wrap_plots(panels[fig_number_map[tags]], nrow = 1) +
+    plot_annotation(tag_levels = list(tags)) &
+    theme(plot.tag = element_text(face = "bold", size = 11))
+  ggsave(file, figure, width = 180, height = 82, units = "mm", dpi = 300,
+         device = ragg::agg_png, bg = "white")
+}
+save_figure(c("a", "b"), "man/figures/README-decisions.png")
+save_figure(c("c", "d"), "man/figures/README-coverage.png")

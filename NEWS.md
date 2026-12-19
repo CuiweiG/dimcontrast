@@ -5,8 +5,9 @@
   read off directly. Bars that continue past an edge of the plot end in an
   arrowhead. The default colours now come from the Okabe-Ito palette,
   which remains distinguishable under the common forms of colour
-  blindness. The method draws its own axes, so `axes`, `ylim` and `type`
-  given through `...` are ignored.
+  blindness. The title starts at the left end of the axis. The method
+  draws its own axes, so `axes`, `ylim` and `type` given through `...` are
+  ignored.
 * `common_expansion()` now says what every element of `frontiers` must
   share when it rejects them.
 * `margin` is described in the same words wherever it is a tolerance, and
