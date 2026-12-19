@@ -20,13 +20,15 @@ Description: Decide from held-out losses whether a prediction rule should
     <doi:10.1093/biomet/26.4.404> to bound the gain from refining a
     partition.
 License: MIT + file LICENSE
-URL: https://github.com/CuiweiG/dimcontrast
+URL: https://cuiweig.github.io/dimcontrast/,
+    https://github.com/CuiweiG/dimcontrast
 BugReports: https://github.com/CuiweiG/dimcontrast/issues
 Encoding: UTF-8
 Language: en-GB
 Depends: R (>= 4.1.0)
 Imports:
     graphics,
+    grDevices,
     stats,
     utils
 Suggests:

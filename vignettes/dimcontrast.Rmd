@@ -110,10 +110,11 @@ decisions <- vapply(margins, function(d) {
 data.frame(margin = margins, decision = decisions)
 ```
 
-The plot method shows the same ranges. The dashed line is the tolerance
-of the call. The diamonds are the observed switching tolerances.
+The plot method shows the same ranges. The strip above the bars names the
+decision at each tolerance, the dashed line is the tolerance of the call
+and the diamonds are the observed switching tolerances.
 
-```{r plot, fig.width=6, fig.height=3.2, fig.alt="Three horizontal bars show the tolerances at which reduce, retain and expand remain compatible. At a tolerance of 0.01 the dashed line crosses the bars for retain and expand."}
+```{r plot, fig.width=6, fig.height=3.6, fig.alt="Three horizontal bars show the tolerances at which reduce, retain and expand remain compatible, under a strip that names the decision at each tolerance. At a tolerance of 0.01 the dashed line crosses the bars for retain and expand, where the strip reads withhold."}
 plot(out)
 ```
 

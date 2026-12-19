@@ -1,6 +1,8 @@
-# dimcontrast
+# dimcontrast <img src="man/figures/logo.png" align="right" height="139" alt="" />
 
+<!-- badges: start -->
 [![R-CMD-check](https://github.com/CuiweiG/dimcontrast/actions/workflows/check.yaml/badge.svg)](https://github.com/CuiweiG/dimcontrast/actions/workflows/check.yaml)
+<!-- badges: end -->
 
 **dimcontrast** uses held-out data to decide whether a prediction rule
 should use fewer features, keep its current features or use more. It
@@ -8,6 +10,38 @@ compares frozen scores on the same evaluation records, attaches
 simultaneous confidence limits that hold at the sample size in hand and
 reports every direction (reduce, retain or expand) that the limits still
 allow. If more than one direction remains, the decision is withheld.
+
+## Decisions and coverage in repeated samples
+
+<img src="man/figures/README-evidence.png" width="100%" alt="Two line charts. a: share of 2,000 simulated samples per size, from 250 to 64,000 records, in which the observed losses pick the wrong direction (31% at 250, none from 16,000), in which compare_widths() picks the wrong direction (never) and in which it withholds the decision (always up to 500 records). b: coverage of the true gain against the number of positive records; the betting limits stay near 100%, while normal-theory limits cover 64% at 10 and come near 95% only from 160." />
+
+Panel a repeats the example below on new evaluation samples from the same
+population, 2,000 at each size. The example compares a reference rule with
+two inputs, a reduction to one input and two expansions, which add either
+the product of the two inputs or two inputs unrelated to the outcome. In
+the population the expansion with the product lowers the loss by 0.013
+against the better of the reduction and the reference. That is more than
+the tolerance of 0.01, so expanding is correct. A choice made from the
+observed losses alone, taking the simplest rule within the tolerance of
+the smallest loss, pointed the wrong way in 31% of samples of 250 records
+and in 16% of samples of 1,000. `compare_widths()` chose a wrong direction
+in none of the 18,000 samples, against a bound of 5% marked by the dashed
+line. It withheld the decision while the limits still allowed more than
+one direction, and it chose expansion in 64% of samples of 16,000 records
+and in 98% of samples of 32,000.
+
+Separate 95% intervals do not hold jointly. Normal-theory intervals, one
+per contrast, covered all five true contrasts at once in only 82% to 85%
+of the same samples; with a Bonferroni correction they reached the
+nominal level in this example. Panel b takes a single contrast whose gain
+rests on one positive record in ten, the hard case from
+`vignette("dimcontrast")`. There the normal-theory interval covered the
+true gain in 64% of samples with 10 positive records, against a nominal
+95%. The betting limits kept their level at every size in both
+simulations, at the cost of being 1.7 to 4.5 times as wide as the
+normal-theory intervals in panel b. The simulation is in
+[`dev/figures.R`](https://github.com/CuiweiG/dimcontrast/blob/main/dev/figures.R);
+its counts and the population losses are in the same folder.
 
 ## Installation
 
@@ -75,8 +109,9 @@ fits <- list(
 score <- function(fit) unname(predict(fit, newdata = test, type = "response"))
 s <- sapply(fits, score)
 
-compare_widths(test$y, reduced = s[, "R"], reference = s[, "B"],
-               expanded = s[, c("pair", "noise")], margin = 0.01)
+out <- compare_widths(test$y, reduced = s[, "R"], reference = s[, "B"],
+                      expanded = s[, c("pair", "noise")], margin = 0.01)
+out
 #> Held-out width comparison on 4000 records (4000 independent units with positive weight)
 #> Tolerance 0.01, family error probability 0.05 over 5 two-sided contrasts
 #>
@@ -104,6 +139,16 @@ a tolerance of 0.01 both retaining and expanding therefore remain
 compatible, and the decision is withheld. At 0.005 the same data support
 expansion.
 
+`plot(out)` shows the answer at every tolerance at once:
+
+<img src="man/figures/README-frontier.png" width="100%" alt="Three horizontal bars show the tolerances, from 0 to about 0.05, at which reduce, retain and expand remain compatible; the bar for reduce ends in an arrowhead at the right edge. A strip above them names the decision: expand below 0.0064, withhold from 0.0064 to 0.018, retain up to 0.0219, withhold again up to 0.0385 and reduce above. A dashed line marks the tolerance of 0.01, in the first withhold zone, and diamonds mark the observed switching tolerances, 0.012 and 0.030." />
+
+Each bar covers the tolerances at which one direction remains compatible
+with the limits; the bar for reduction has no upper end. Where only one
+bar is present the strip names that direction, and where bars overlap it
+reads "withhold". The diamonds mark the observed switching tolerances,
+0.012 and 0.030.
+
 ## What the limits assume
 
 * Evaluation units are independent, and none was used to fit or tune a
@@ -118,10 +163,8 @@ probability at least one minus the family error probability. No
 large-sample approximation is involved, and units need not share a
 distribution. The construction adapts the betting approach of
 Waudby-Smith and Ramdas (2024) to a fixed sample with unequal weights.
-The limits are wider than normal-theory intervals; `vignette("dimcontrast")`
-shows how much wider, and gives a case in which the normal interval misses
-far more often than its nominal rate. With a few hundred records the
-decision will usually be withheld, because the limits are then too wide to
+The limits are wider than normal-theory intervals, and with a few hundred
+records the decision will usually be withheld because they cannot yet
 separate the directions.
 
 ## Functions by question

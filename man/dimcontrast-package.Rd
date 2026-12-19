@@ -81,6 +81,7 @@ Society Series B}, 86, 1--27. \doi{10.1093/jrsssb/qkad009}
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://cuiweig.github.io/dimcontrast/}
   \item \url{https://github.com/CuiweiG/dimcontrast}
   \item Report bugs at \url{https://github.com/CuiweiG/dimcontrast/issues}
 }

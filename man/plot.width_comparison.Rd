@@ -4,7 +4,7 @@
 \alias{plot.width_comparison}
 \title{Plot the tolerances at which each direction remains compatible}
 \usage{
-\method{plot}{width_comparison}(x, xlim = NULL, col = c("#2F6C8F", "#6E6E6E", "#B4552D"), ...)
+\method{plot}{width_comparison}(x, xlim = NULL, col = c("#009E73", "#0072B2", "#D55E00"), ...)
 }
 \arguments{
 \item{x}{Result of \code{\link{compare_widths}}.}
@@ -12,25 +12,35 @@
 \item{xlim}{Range of tolerances to show. The default covers every finite
 endpoint.}
 
-\item{col}{Three colours, for reduce, retain and expand.}
+\item{col}{Three colours, for reduce, retain and expand. The defaults
+come from the Okabe-Ito palette, which remains distinguishable under
+the common forms of colour blindness.}
 
 \item{...}{Further arguments for \code{\link[graphics]{plot.default}},
-such as \code{main} or \code{xlab}.}
+such as \code{main}, \code{sub} or \code{xlab}. The method draws its
+own axes and fixes the vertical layout, so \code{axes}, \code{ylim} and
+\code{type} are ignored.}
 }
 \value{
 \code{x}, invisibly. The function is called to draw a plot.
 }
 \description{
 Draw one bar per direction over the tolerances at which the simultaneous
-limits still allow it. A dashed line marks the tolerance used in the
-call. Diamonds mark the two observed switching tolerances.
+limits still allow it. A strip above the bars names the decision: the
+direction itself where only one bar is present, and "withhold" where
+several overlap. A dashed line marks the tolerance used in the call, and
+diamonds mark the two observed switching tolerances.
 }
 \details{
 A bar starts at the smallest tolerance at which the direction
   is compatible and stops just before the tolerance at which it is
-  excluded. The bar for reduction has no upper end. A direction that is
-  excluded at every tolerance has no bar. The decision is unique where
-  the dashed line crosses a single bar.
+  excluded. Bars that continue past an edge of the plot end in an
+  arrowhead there; the bar for reduction has no upper end. A direction
+  without a bar is excluded at every tolerance in the plotted range.
+  Zones of the strip too narrow for their word are shaded but not named,
+  and the dashed line is left out when the tolerance of the call lies
+  outside \code{xlim}. The decision is unique where the dashed line
+  crosses a single bar, and the strip then names it.
 }
 \examples{
 y <- rep(0:1, 200)

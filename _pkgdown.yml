@@ -4,31 +4,62 @@ template:
   bslib:
     primary: "#07564f"
     link-color: "#06645b"
-    base_font: "system-ui"
-    headings_font: "system-ui"
-    code_font: "monospace"
+    base_font: {google: "Source Sans 3"}
+    heading_font: {google: "Source Serif 4"}
+    code_font: {google: "Source Code Pro"}
+    font-size-base: 1.0625rem
 home:
   title: "Reduce, retain or expand a prediction rule"
+  description: >
+    Decide from held-out data whether a prediction rule should use fewer
+    features, keep its current features or use more, with simultaneous
+    confidence limits that hold at the sample size in hand.
 navbar:
+  bg: primary
   structure:
     left: [intro, reference, articles, news]
-    right: [search]
+    right: [search, github]
 articles:
 - title: "Using the package"
   navbar: ~
+  desc: >
+    Worked analyses: aggregate results from hospital and survey data, and
+    families of candidates compared across populations.
   contents: [medical-widths, directions]
 - title: "Methods"
+  desc: >
+    The mathematics behind the tolerance ranges and the bounds for mixtures
+    of rival rules.
   contents: [tolerance, replacement]
 reference:
 - title: "One evaluation sample"
+  desc: >
+    Compare a reduced, a reference and one or more expanded rules on the
+    same held-out records.
   contents: [dimcontrast-package, compare_widths, plot.width_comparison, prediction_gain]
 - title: "Every tolerance at once"
+  desc: >
+    Start from loss contrasts with simultaneous limits: the directions they
+    allow at a tolerance, and the tolerances at which the answer changes.
   contents: [width_set, width_frontier]
 - title: "Several sites"
+  desc: >
+    Ask whether one expansion or one direction holds at every site, for
+    which positive-class weights a direction does so, and whether an added
+    block helps in every context.
   contents: [common_expansion, width_decision, width_window, relation_gain]
 - title: "Substitutes for an added block"
+  desc: >
+    Choose an expansion for independent testing, and ask whether a mixture
+    of rival rules could replace an added block.
   contents: [select_relations, replacement_gain, replacement_bounds, gain_geometry]
 - title: "Many candidates and populations"
+  desc: >
+    Compare families of candidates by their worst excess loss across
+    populations.
   contents: [paired_region, risk_region, restrict_region, family_gap, decide_dimension]
 - title: "Policies and partitions"
+  desc: >
+    Compare two policies by their wrong choices, and bound the gain from
+    refining a partition.
   contents: [paired_width_error, refinement_risk]

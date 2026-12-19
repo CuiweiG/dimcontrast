@@ -190,8 +190,72 @@ test_that("the plot method draws on any device and returns its input", {
                          cbind(U = rep(0:1, 2000)))
   expect_identical(sure$decision, "retain")
   expect_silent(plot(sure))
+  expect_silent(plot(x, xlim = c(0.2, 0.3)))
+  expect_silent(plot(x, xlim = c(5, 6)))
+  expect_silent(plot(x, axes = TRUE, ylim = c(0, 1), type = "p"))
   expect_error(plot(x, col = "black"), "three colours")
   grDevices::dev.off()
+})
+
+test_that("decision zones name the only compatible direction or withhold", {
+  iv <- data.frame(direction = c("R", "B", "E"), lower = c(.02, .006, 0),
+                   upper = c(Inf, .04, .018), empty = FALSE)
+  z <- decision_zones(iv, 0, .05)
+  expect_identical(z$label,
+                   c("expand", "withhold", "retain", "withhold", "reduce"))
+  expect_equal(z$left, c(0, .006, .018, .02, .04))
+  expect_equal(z$right, c(.006, .018, .02, .04, .05))
+  part <- decision_zones(iv, .01, .03)
+  expect_identical(part$label, c("withhold", "retain", "withhold"))
+  expect_equal(range(c(part$left, part$right)), c(.01, .03))
+  iv$empty[2] <- TRUE
+  expect_identical(decision_zones(iv, 0, .05)$label,
+                   c("expand", "reduce"))
+  expect_identical(nrow(decision_zones(iv, .05, .05)), 0L)
+})
+
+test_that("the strip names the decision compare_widths() makes there", {
+  set.seed(1)
+  n <- 3000
+  y <- rbinom(n, 1, 0.3)
+  red <- rep(0.3, n)
+  ref <- plogis(qlogis(0.3) + 0.8 * (y - 0.3))
+  big <- cbind(E = plogis(qlogis(0.3) + 1.2 * (y - 0.3)))
+  x <- compare_widths(y, red, ref, big, margin = 0.06)
+  z <- decision_zones(x$frontier$intervals, 0, 0.2)
+  expect_setequal(z$label, c("reduce", "retain", "expand", "withhold"))
+  here <- z$left <= x$margin & x$margin < z$right
+  expect_identical(z$label[here], x$decision)
+  for (j in seq_len(nrow(z))) {
+    mid <- (z$left[j] + z$right[j]) / 2
+    expect_identical(compare_widths(y, red, ref, big, margin = mid)$decision,
+                     z$label[j])
+  }
+})
+
+test_that("bars are clipped to the plotted range and marked where they go on", {
+  iv <- data.frame(direction = c("R", "B", "E"), lower = c(.02, .006, 0),
+                   upper = c(Inf, .04, .018), empty = FALSE)
+  whole <- bar_extents(iv, -.002, .05)
+  expect_identical(whole$row, 1:3)
+  expect_identical(whole$open_left, rep(FALSE, 3))
+  expect_identical(whole$open_right, c(TRUE, FALSE, FALSE))
+  part <- bar_extents(iv, .01, .03)
+  expect_identical(part$row, 1:3)
+  expect_equal(part$left, c(.02, .01, .01))
+  expect_equal(part$right, c(.03, .03, .018))
+  expect_identical(part$open_left, c(FALSE, TRUE, TRUE))
+  expect_identical(part$open_right, c(TRUE, TRUE, FALSE))
+  iv$empty[2] <- TRUE
+  expect_identical(bar_extents(iv, .019, .05)$row, 1L)
+  expect_identical(nrow(bar_extents(iv, .05, .06)), 1L)
+  expect_identical(nrow(bar_extents(iv[3, ], .02, .05)), 0L)
+})
+
+test_that("tint mixes a colour with white", {
+  expect_identical(tint("#000000", 0), "#FFFFFF")
+  expect_identical(tint("#0072B2", 1), "#0072B2")
+  expect_identical(tint("#000000", .5), "#808080")
 })
 
 test_that("a direction is reported at the closed lower end of its range", {

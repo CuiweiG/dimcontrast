@@ -220,20 +220,30 @@ print.width_comparison <- function(x, digits = 4L, ...) {
 #' Plot the tolerances at which each direction remains compatible
 #'
 #' Draw one bar per direction over the tolerances at which the simultaneous
-#' limits still allow it. A dashed line marks the tolerance used in the
-#' call. Diamonds mark the two observed switching tolerances.
+#' limits still allow it. A strip above the bars names the decision: the
+#' direction itself where only one bar is present, and "withhold" where
+#' several overlap. A dashed line marks the tolerance used in the call, and
+#' diamonds mark the two observed switching tolerances.
 #'
 #' @param x Result of \code{\link{compare_widths}}.
 #' @param xlim Range of tolerances to show. The default covers every finite
 #'   endpoint.
-#' @param col Three colours, for reduce, retain and expand.
+#' @param col Three colours, for reduce, retain and expand. The defaults
+#'   come from the Okabe-Ito palette, which remains distinguishable under
+#'   the common forms of colour blindness.
 #' @param ... Further arguments for \code{\link[graphics]{plot.default}},
-#'   such as \code{main} or \code{xlab}.
+#'   such as \code{main}, \code{sub} or \code{xlab}. The method draws its
+#'   own axes and fixes the vertical layout, so \code{axes}, \code{ylim} and
+#'   \code{type} are ignored.
 #' @details A bar starts at the smallest tolerance at which the direction
 #'   is compatible and stops just before the tolerance at which it is
-#'   excluded. The bar for reduction has no upper end. A direction that is
-#'   excluded at every tolerance has no bar. The decision is unique where
-#'   the dashed line crosses a single bar.
+#'   excluded. Bars that continue past an edge of the plot end in an
+#'   arrowhead there; the bar for reduction has no upper end. A direction
+#'   without a bar is excluded at every tolerance in the plotted range.
+#'   Zones of the strip too narrow for their word are shaded but not named,
+#'   and the dashed line is left out when the tolerance of the call lies
+#'   outside \code{xlim}. The decision is unique where the dashed line
+#'   crosses a single bar, and the strip then names it.
 #' @return \code{x}, invisibly. The function is called to draw a plot.
 #' @seealso \code{\link{width_frontier}} for the numbers behind the bars.
 #' @examples
@@ -243,7 +253,7 @@ print.width_comparison <- function(x, digits = 4L, ...) {
 #' plot(out)
 #' @export
 plot.width_comparison <- function(x, xlim = NULL,
-                                  col = c("#2F6C8F", "#6E6E6E", "#B4552D"),
+                                  col = c("#009E73", "#0072B2", "#D55E00"),
                                   ...) {
   if (length(col) != 3L) stop("col must give three colours.", call. = FALSE)
   iv <- x$frontier$intervals
@@ -254,21 +264,116 @@ plot.width_comparison <- function(x, xlim = NULL,
     top <- max(ends)
     xlim <- c(0, if (top > 0) 1.25 * top else 0.01)
   }
+  ink <- "#3A3A3A"
   given <- list(...)
-  base <- list(x = xlim, y = c(0.5, 3.5), type = "n", yaxt = "n", ylab = "",
-               xlab = "Tolerance on the loss scale",
+  given <- given[setdiff(names(given), c("", "axes", "ylim", "type"))]
+  base <- list(x = xlim, y = c(0.55, 4), type = "n", axes = FALSE,
+               ylab = "", xlab = "Tolerance on the loss scale",
                main = "Compatible directions by tolerance")
   base[names(given)] <- given
   do.call(graphics::plot.default, base)
-  graphics::axis(2, at = 3:1, labels = c("reduce", "retain", "expand"),
-                 las = 1, tick = FALSE)
-  right <- graphics::par("usr")[2L]
-  for (i in which(show)) {
-    graphics::rect(iv$lower[i], 3.82 - i, min(iv$upper[i], right), 4.18 - i,
-                   col = col[i], border = NA)
+  usr <- graphics::par("usr")
+  ticks <- graphics::axTicks(1L)
+  graphics::segments(ticks, usr[3L], ticks, 3.4, col = "#E5E5E5", lwd = 0.8)
+  graphics::axis(1L, at = ticks, col = NA, col.ticks = ink, col.axis = ink)
+  graphics::axis(2L, at = 3:1, labels = c("reduce", "retain", "expand"),
+                 las = 1, tick = FALSE, col.axis = ink)
+  graphics::mtext("decision", side = 2, at = 3.67, las = 1, line = 1,
+                  adj = 1, cex = 0.8, font = 3, col = ink)
+  zones <- decision_zones(iv, max(0, usr[1L]), usr[2L])
+  pad <- 0.01 * diff(usr[1:2])
+  for (j in seq_len(nrow(zones))) {
+    lab <- zones$label[j]
+    l <- zones$left[j]
+    r <- zones$right[j]
+    k <- match(lab, c("reduce", "retain", "expand"))
+    fill <- if (is.na(k)) "#E9E9E9" else tint(col[k], 0.25)
+    graphics::rect(l, 3.5, r, 3.84, col = fill, border = "white", lwd = 1.5)
+    wide <- graphics::strwidth(lab, cex = 0.8)
+    if (wide >= 0.9 * (r - l)) next
+    at <- (l + r) / 2
+    # Keep the label clear of the dashed line where the zone leaves room.
+    if (l < x$margin && x$margin < r && abs(at - x$margin) < wide / 2 + pad) {
+      room <- c(x$margin - l, r - x$margin)
+      if (wide + 2 * pad < max(room)) {
+        at <- if (room[1L] > room[2L]) (l + x$margin) / 2 else
+          (x$margin + r) / 2
+      }
+    }
+    graphics::text(at, 3.67, lab, cex = 0.8, col = ink)
   }
-  graphics::abline(v = x$margin, lty = 2)
+  tip <- 0.015 * diff(usr[1:2])
+  bars <- bar_extents(iv, usr[1L], usr[2L])
+  for (j in seq_len(nrow(bars))) {
+    i <- bars$row[j]
+    y <- 4 - i
+    left <- bars$left[j]
+    right <- bars$right[j]
+    if (bars$open_left[j]) left <- min(left + tip, right)
+    if (bars$open_right[j]) right <- max(right - tip, left)
+    if (right > left) {
+      graphics::rect(left, y - 0.17, right, y + 0.17, col = col[i],
+                     border = NA)
+    }
+    if (bars$open_left[j]) {
+      graphics::polygon(c(left, usr[1L], left), y + c(-0.25, 0, 0.25),
+                        col = col[i], border = NA)
+    }
+    if (bars$open_right[j]) {
+      graphics::polygon(c(right, usr[2L], right), y + c(-0.25, 0, 0.25),
+                        col = col[i], border = NA)
+    }
+  }
+  if (usr[1L] <= x$margin && x$margin <= usr[2L]) {
+    graphics::segments(x$margin, usr[3L], x$margin, 3.9, lty = 2, col = ink)
+    graphics::text(x$margin, 3.93, paste("tolerance", format(x$margin)),
+                   adj = c(0.5, 0), cex = 0.75, col = ink, xpd = NA)
+  }
   graphics::points(unname(x$thresholds[c("reduction", "expansion")]),
-                   c(2.5, 1.5), pch = 18)
+                   c(2.5, 1.5), pch = 23, bg = ink, col = "white", cex = 1.2)
   invisible(x)
+}
+
+# Mix a colour with white; `amount` is the share of the colour.
+tint <- function(colour, amount) {
+  grDevices::rgb(t(amount * grDevices::col2rgb(colour) / 255 + 1 - amount))
+}
+
+# Clip the range of each shown direction to the plotted range [from, to].
+# `row` indexes `intervals`; `open_left` and `open_right` mark ends that
+# continue out of view.
+bar_extents <- function(intervals, from, to) {
+  keep <- which(!intervals$empty & intervals$lower < to &
+                  intervals$upper > from)
+  data.frame(row = keep,
+             left = pmax(intervals$lower[keep], from),
+             right = pmin(intervals$upper[keep], to),
+             open_left = intervals$lower[keep] < from,
+             open_right = intervals$upper[keep] > to)
+}
+
+# Split the tolerances from `from` to `to` into runs on which the same
+# directions are compatible. A run is named after its only compatible
+# direction, or "withhold" when several remain; runs with none are dropped.
+decision_zones <- function(intervals, from, to) {
+  show <- !intervals$empty
+  cuts <- c(from, to, intervals$lower[show], intervals$upper[show])
+  cuts <- sort(unique(cuts[is.finite(cuts) & cuts >= from & cuts <= to]))
+  none <- data.frame(left = numeric(0), right = numeric(0),
+                     label = character(0))
+  if (length(cuts) < 2L) return(none)
+  word <- c(R = "reduce", B = "retain", E = "expand")[
+    as.character(intervals$direction)]
+  mids <- (cuts[-1L] + cuts[-length(cuts)]) / 2
+  label <- vapply(mids, function(t) {
+    k <- which(show & intervals$lower <= t & t < intervals$upper)
+    if (length(k) == 1L) word[[k]] else if (length(k)) "withhold" else ""
+  }, character(1))
+  runs <- rle(label)
+  last <- cumsum(runs$lengths)
+  out <- data.frame(left = cuts[last - runs$lengths + 1L],
+                    right = cuts[last + 1L], label = runs$values)
+  out <- out[nzchar(out$label), , drop = FALSE]
+  rownames(out) <- NULL
+  out
 }
